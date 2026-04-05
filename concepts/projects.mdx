@@ -1,0 +1,88 @@
+---
+title: "Projects"
+description: "Understand the project-based architecture in Deployment Editor — one folder per package, fully self-contained and portable."
+---
+
+A **project** in Deployment Editor represents a single software package. Everything needed to build, test, and deploy that package lives inside one folder: the PSADT module, the deployment template, the action database, compiled scripts, and all supporting files. You can copy that folder to another machine and it works immediately, with no reconfiguration required.
+
+## Project folder structure
+
+When you create a new project, Deployment Editor generates the following layout:
+
+```plaintext
+MyApp_1.0.0_x64/
+├── Assets/                          # Icons and branding assets
+├── Config/                          # PSADT configuration (config.psd1)
+├── Files/                           # Primary installer files (EXE, MSI, etc.)
+├── PSAppDeployToolkit/              # Bundled PSADT module (self-contained)
+├── Strings/                         # PSADT localisation string tables
+├── SupportFiles/                    # Additional files needed during deployment
+├── Invoke-AppDeployToolkit.db       # Action database (sequences and settings)
+├── Invoke-AppDeployToolkit.ps1      # Compiled deployment script (output)
+├── Invoke-AppDeployToolkit.ps1.template  # Project-scoped script template
+└── Invoke-AppDeployToolkit.exe      # PSADT launcher executable
+```
+
+<Note>
+Each project bundles its own copy of the PSAppDeployToolkit module. This means different projects can target different PSADT versions without conflict.
+</Note>
+
+## Project settings
+
+When you create a project, you fill in the application metadata that populates the `$adtSession` hashtable in the generated script. These fields are also used in log file names, registry entries, and user-facing dialogs.
+
+| Setting | Description | Example |
+|---|---|---|
+| `AppVendor` | Publisher or manufacturer name | `7-Zip` |
+| `AppName` | Application name | `7-Zip` |
+| `AppVersion` | Version number | `25.01` |
+| `AppArch` | Target architecture | `x64` |
+| `AppLang` | Language code | `EN` |
+| `AppScriptVersion` | Script revision (yours, not PSADT's) | `1.0.0` |
+
+You can edit these settings at any time through **Project > Project Settings** in the main window.
+
+## The action database
+
+The file `Invoke-AppDeployToolkit.db` is a SQLite database that stores your entire project state:
+
+- The ordered list of actions for each deployment phase (Install, Uninstall, Repair)
+- Parameter values for each action
+- Per-action flags: enabled/disabled, continue-on-error, conditions
+- Inline PowerShell script content
+
+The database is the source of truth. The compiled `.ps1` file is generated from it and can be regenerated at any time.
+
+## Portability
+
+Because a project folder is fully self-contained, you can:
+
+- Copy it to a network share or version control system
+- Open it on another machine without installing anything extra
+- Share it with a colleague who has Deployment Editor installed
+- Archive it alongside the installer files for long-term storage
+
+<Tip>
+Store your project folder alongside the installer files you're packaging. Using a naming convention like `Vendor_AppName_Version_Arch` makes projects easy to find and sort.
+</Tip>
+
+## Creating a project
+
+<Steps>
+  <Step title="Open the new project dialog">
+    Launch Deployment Editor and select **File > New Project**, or use the welcome dialog that appears on first launch.
+  </Step>
+  <Step title="Fill in application metadata">
+    Enter **AppVendor**, **AppName**, **AppVersion**, **AppArch**, and **AppLang**. These values are written directly into the generated script and cannot be changed automatically after compilation.
+  </Step>
+  <Step title="Choose a project folder">
+    Select an empty folder (or let Deployment Editor create one). All project files are written to this location.
+  </Step>
+  <Step title="Start building sequences">
+    The project opens in the sequence editor, ready for you to add installation steps.
+  </Step>
+</Steps>
+
+## Opening an existing project
+
+Select **File > Open Project** and navigate to the project's `Invoke-AppDeployToolkit.db` file. Deployment Editor reads the database and restores your sequences and settings exactly as you left them.

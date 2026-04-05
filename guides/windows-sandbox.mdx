@@ -1,0 +1,86 @@
+---
+title: "Test in Windows Sandbox"
+description: "Use the built-in Windows Sandbox integration to safely test your deployment package in an isolated environment before going to production."
+---
+
+Deployment Editor includes a one-click Windows Sandbox integration that lets you run your deployment package in a clean, isolated virtual environment without touching your host system.
+
+<Warning>
+  Windows Sandbox is a Windows feature that must be enabled before use. It is available on Windows 10/11 Pro, Enterprise, and Education editions only. Home editions do not support Windows Sandbox. To enable it, open **Turn Windows features on or off** and check **Windows Sandbox**, then restart your machine.
+</Warning>
+
+## How it works
+
+When you launch a sandbox test, Deployment Editor writes a `.wsb` configuration file based on `Templates/Windows Sandbox.wsb` and opens it with the Windows Sandbox host process.
+
+The configuration maps your project folder into the sandbox as a read-only drive and runs `Invoke-AppDeployToolkit.exe` automatically on logon:
+
+```xml
+<Configuration>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>$(ProjectPath)</HostFolder>
+      <SandboxFolder>C:\Packaging</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>C:\Packaging\Invoke-AppDeployToolkit.exe</Command>
+  </LogonCommand>
+</Configuration>
+```
+
+The `$(ProjectPath)` placeholder is replaced with your actual project folder path at runtime. The sandbox sees the project files at `C:\Packaging` and executes the deployment immediately after the sandbox desktop loads.
+
+<Note>
+  Because the project folder is mapped as read-only, the sandbox cannot modify your source files. Any changes the installer makes (registry entries, installed files, logs) exist only inside the sandbox and are discarded when you close it.
+</Note>
+
+## Testing steps
+
+<Steps>
+  <Step title="Compile your project">
+    Before testing, make sure your deployment script is up to date. Compile the project using **File > Compile** so that `Invoke-AppDeployToolkit.ps1` reflects the current sequence.
+
+    <Tip>
+      Always compile immediately before testing. Stale scripts may not match what the sequence editor shows.
+    </Tip>
+  </Step>
+
+  <Step title="Launch the sandbox">
+    Select **Run > Run in Windows Sandbox** from the main menu.
+
+    Deployment Editor generates the `.wsb` file from the template and opens Windows Sandbox. The sandbox takes 15–30 seconds to start, depending on your hardware.
+  </Step>
+
+  <Step title="Observe the deployment">
+    Once the sandbox desktop loads, `Invoke-AppDeployToolkit.exe` starts automatically and runs the Install sequence.
+
+    Watch for:
+    - PSADT progress dialogs appearing as expected
+    - The installer completing without errors
+    - Any pop-ups or prompts that indicate a problem with the sequence
+
+    <Warning>
+      PowerShell script execution must be allowed inside the sandbox for the deployment to run. The sandbox starts with a clean Windows image, so your host execution policy settings do not carry over. If the deployment fails immediately, check the PowerShell execution policy inside the sandbox.
+    </Warning>
+  </Step>
+
+  <Step title="Verify the installation">
+    After the deployment completes, check inside the sandbox that:
+
+    - The application is installed and launches correctly
+    - Any expected registry keys exist (use `regedit.exe`)
+    - Log files in `C:\Windows\Logs\Software` show a clean run
+
+    <Tip>
+      Use the [built-in log reader](/guides/log-reader) to inspect the PSADT log files after a test run. Copy logs out of the sandbox before closing it — they are deleted when the sandbox shuts down.
+    </Tip>
+  </Step>
+
+  <Step title="Close the sandbox">
+    Close the Windows Sandbox window when you are done. All changes made inside the sandbox — installed software, registry edits, created files — are permanently discarded.
+
+    Your host machine and project files remain unchanged.
+  </Step>
+</Steps>

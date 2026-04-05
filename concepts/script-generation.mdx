@@ -1,0 +1,199 @@
+---
+title: "Script generation"
+description: "Learn how Deployment Editor compiles your sequences into a standard PSADT v4 PowerShell deployment script."
+---
+
+When you click **Compile**, Deployment Editor reads your project's action database, applies the sequences to the project-scoped template, and writes a complete, production-ready PowerShell script: `Invoke-AppDeployToolkit.ps1`. This script is a standard PSADT v4 deployment script — it works with any PSADT-compatible deployment system, including Microsoft Intune, SCCM, and manual execution.
+
+## The output script
+
+The generated file is a standalone PowerShell script. You can inspect, version-control, and run it directly. It requires no Deployment Editor at runtime — only PowerShell and the bundled PSAppDeployToolkit module.
+
+The script accepts the following parameters:
+
+| Parameter | Values | Default | Description |
+|---|---|---|---|
+| `DeploymentType` | `Install`, `Uninstall`, `Repair` | `Install` | Which deployment type to run |
+| `DeployMode` | `Auto`, `Interactive`, `Silent`, `NonInteractive` | `Auto` | How to handle user-facing dialogs |
+| `SuppressRebootPassThru` | switch | — | Suppress the 3010 restart code from reaching the caller |
+| `TerminalServerMode` | switch | — | Enable RDS/Citrix install mode switching |
+| `DisableLogging` | switch | — | Turn off file-based logging |
+
+## Script structure
+
+The compiled script is organised into three PowerShell functions — one per deployment type — each containing phase markers:
+
+```powershell
+function Install-ADTDeployment {
+    ##================================================
+    ## MARK: Pre-Install
+    ##================================================
+    $adtSession.InstallPhase = "Pre-$($adtSession.DeploymentType)"
+    # ... pre-install actions ...
+
+    ##================================================
+    ## MARK: Install
+    ##================================================
+    $adtSession.InstallPhase = $adtSession.DeploymentType
+    # ... install actions ...
+
+    ##================================================
+    ## MARK: Post-Install
+    ##================================================
+    $adtSession.InstallPhase = "Post-$($adtSession.DeploymentType)"
+    # ... post-install actions ...
+}
+
+function Uninstall-ADTDeployment { ... }
+function Repair-ADTDeployment    { ... }
+```
+
+At runtime, the script calls `& "$($adtSession.DeploymentType)-ADTDeployment"` to invoke the correct function based on the `DeploymentType` parameter.
+
+## PSADT v4 cmdlet pattern
+
+All generated commands follow the PSADT v4 naming convention: `Invoke-ADT*`, `Start-ADT*`, `Set-ADT*`, `Show-ADT*`, and so on. This is distinct from the PSADT v3 `Execute-MSI` / `Show-InstallationWelcome` style.
+
+## Real example: 7-Zip installation
+
+The following is the actual compiled output from the Test project (7-Zip 25.01):
+
+```powershell
+$adtSession = @{
+    AppVendor = '7-Zip'
+    AppName   = '7-Zip'
+    AppVersion = '25.01'
+    AppArch   = 'x64'
+    AppLang   = 'EN'
+    AppRevision = '01'
+    AppSuccessExitCodes = @(0)
+    AppRebootExitCodes  = @(1641, 3010)
+    AppProcessesToClose = @()
+    AppScriptVersion = '1.0.0'
+    AppScriptDate    = '2026-02-17'
+    AppScriptAuthor  = 'WinGet Import by Deployment Editor'
+    RequireAdmin = $true
+    InstallName  = ''
+    InstallTitle = ''
+    DeployAppScriptFriendlyName = $MyInvocation.MyCommand.Name
+    DeployAppScriptParameters   = $PSBoundParameters
+    DeployAppScriptVersion      = '4.1.7'
+}
+
+function Install-ADTDeployment {
+    ##================================================
+    ## MARK: Pre-Install
+    ##================================================
+    $adtSession.InstallPhase = "Pre-$($adtSession.DeploymentType)"
+
+    $saiwParams = @{
+        AllowDefer    = $true
+        DeferTimes    = 3
+        CheckDiskSpace = $true
+        PersistPrompt  = $true
+    }
+    if ($adtSession.AppProcessesToClose.Count -gt 0) {
+        $saiwParams.Add('CloseProcesses', $adtSession.AppProcessesToClose)
+    }
+    Show-ADTInstallationWelcome @saiwParams
+    Show-ADTInstallationProgress
+
+    ##================================================
+    ## MARK: Install
+    ##================================================
+    $adtSession.InstallPhase = $adtSession.DeploymentType
+
+    # Running the setup installer
+    Start-ADTProcess -ArgumentList "/S" -FilePath "Installer.exe"
+
+    ##================================================
+    ## MARK: Post-Install
+    ##================================================
+    $adtSession.InstallPhase = "Post-$($adtSession.DeploymentType)"
+
+    Set-ADTRegistryKey `
+        -Key  'HKEY_LOCAL_MACHINE\SOFTWARE\Company\Deployments' `
+        -Name "$($adtSession.AppVendor) $($adtSession.AppName) $($adtSession.AppVersion) $($adtSession.AppArch) $($adtSession.AppLang)" `
+        -Type 'DWord' `
+        -Value '1'
+}
+
+function Uninstall-ADTDeployment {
+    ##================================================
+    ## MARK: Pre-Uninstall
+    ##================================================
+    $adtSession.InstallPhase = "Pre-$($adtSession.DeploymentType)"
+
+    if ($adtSession.AppProcessesToClose.Count -gt 0) {
+        Show-ADTInstallationWelcome -CloseProcesses $adtSession.AppProcessesToClose -CloseProcessesCountdown 60
+    }
+    Show-ADTInstallationProgress
+
+    ##================================================
+    ## MARK: Uninstall
+    ##================================================
+    $adtSession.InstallPhase = $adtSession.DeploymentType
+
+    Start-ADTProcess -ArgumentList "/S" -FilePath "$envProgramFiles\7-Zip\Uninstall.exe"
+
+    ##================================================
+    ## MARK: Post-Uninstallation
+    ##================================================
+    $adtSession.InstallPhase = "Post-$($adtSession.DeploymentType)"
+
+    Remove-ADTRegistryKey `
+        -Key  'HKEY_LOCAL_MACHINE\SOFTWARE\Company\Deployments' `
+        -Name "$($adtSession.AppVendor) $($adtSession.AppName) $($adtSession.AppVersion) $($adtSession.AppArch) $($adtSession.AppLang)"
+}
+```
+
+## Deployment modes
+
+The `DeployMode` parameter controls how the script interacts with the logged-on user:
+
+<AccordionGroup>
+  <Accordion title="Auto (default)">
+    Shows dialogs if a user is logged on and the device is not in OOBE or Autopilot mode. Automatically switches to Silent if no user session is detected. This is the recommended default for Intune and SCCM deployments.
+  </Accordion>
+  <Accordion title="Interactive">
+    Always shows dialogs regardless of user session state.
+  </Accordion>
+  <Accordion title="Silent">
+    Suppresses all dialogs. Use for fully automated deployments where no user interaction is acceptable.
+  </Accordion>
+  <Accordion title="NonInteractive">
+    Shows progress and informational dialogs but suppresses all interactive prompts (no buttons requiring user input).
+  </Accordion>
+</AccordionGroup>
+
+## Running the script
+
+```powershell
+# Default: install, auto mode
+powershell.exe -File Invoke-AppDeployToolkit.ps1
+
+# Silent install
+powershell.exe -File Invoke-AppDeployToolkit.ps1 -DeployMode Silent
+
+# Uninstall
+powershell.exe -File Invoke-AppDeployToolkit.ps1 -DeploymentType Uninstall
+
+# Silent uninstall via the EXE launcher
+Invoke-AppDeployToolkit.exe -DeploymentType Uninstall -DeployMode Silent
+```
+
+## Preview mode
+
+Added in v2.0.0, preview mode lets you inspect the generated script content without writing it to disk. Select **File > Preview Deployment File** (or the equivalent toolbar button) to open the current compiled output in a read-only view inside the editor.
+
+<Tip>
+Use preview mode to verify the generated script before running it — especially after editing a template or adding conditions to actions.
+</Tip>
+
+## Recompiling
+
+You can recompile at any time. The output `Invoke-AppDeployToolkit.ps1` is always overwritten with a fresh generation from the `.db` database and the `.template` file. There is no incremental build — every compile produces the complete script from scratch.
+
+<Note>
+If you manually edit `Invoke-AppDeployToolkit.ps1`, your changes will be lost the next time you compile. Use the template file or inline script actions to preserve custom logic.
+</Note>

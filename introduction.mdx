@@ -1,0 +1,59 @@
+---
+title: "Introduction"
+description: "Deployment Editor is a visual, project-based software packaging editor that generates production-ready PSAppDeployToolkit scripts without hand-writing PowerShell."
+---
+
+Deployment Editor is a GUI tool for Windows engineers who need to create professional software deployment packages using **PSAppDeployToolkit (PSADT)**. Instead of manually authoring complex PowerShell scripts, you build your install, uninstall, and repair logic through a point-and-click interface — Deployment Editor compiles the final script automatically.
+
+It is designed for teams working with **Microsoft Intune**, **SCCM/MECM**, and other enterprise Windows management platforms where every application deployment requires a correctly structured, tested PSADT package.
+
+## Who it is for
+
+Deployment Editor is built for:
+
+- **Endpoint Management Engineers** working with Intune or SCCM/MECM
+- **Software Packaging Specialists** responsible for enterprise application packaging
+- **IT Administrators** who deploy Windows software at scale
+- Anyone who wants to produce reliable PSADT packages without deep PowerShell expertise
+
+## Key benefits
+
+<CardGroup cols={2}>
+  <Card title="Visual sequence editor" icon="list-check" href="/concepts/sequence-editor">
+    Build Install, Uninstall, and Repair sequences by selecting PSADT commands from a searchable library. No PowerShell authoring required.
+  </Card>
+  <Card title="Project-based architecture" icon="folder-open" href="/concepts/projects">
+    Each package lives in its own self-contained project folder with a dedicated PSADT template, settings, and compiled script.
+  </Card>
+  <Card title="Automatic script generation" icon="wand-magic-sparkles" href="/concepts/script-generation">
+    Click Compile and Deployment Editor writes a fully structured, PSADT v4-compatible `Invoke-AppDeployToolkit.ps1` for you.
+  </Card>
+  <Card title="Free and open source" icon="lock-open" href="https://github.com/tugich/DeploymentEditor">
+    No licensing fees or usage limits. The full source is available on GitHub under an open source license.
+  </Card>
+</CardGroup>
+
+## How Deployment Editor fits into your workflow
+
+Deployment Editor is not a replacement for PSADT — it is a front-end for it. The editor reads a SQLite database of PSADT commands and parameters, lets you compose sequences visually, and then merges your logic into a per-project PowerShell template. The output is a standard PSADT deployment script that runs exactly as if you had written it by hand.
+
+<Note>
+  Deployment Editor bundles PSADT v4 in each project. The bundled version as of the current release is **PSADT 4.1.8**. You can update the template inside a project at any time to track newer PSADT releases.
+</Note>
+
+## Get started
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Download the portable ZIP or MSI installer and get running in minutes — no prerequisites required.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Walk through creating your first deployment package, using 7-Zip as a practical example.
+  </Card>
+  <Card title="Packaging workflow" icon="box" href="/guides/packaging-workflow">
+    Learn the full end-to-end workflow for building and testing PSADT packages.
+  </Card>
+  <Card title="Plugin system" icon="puzzle-piece" href="/plugins/overview">
+    Extend Deployment Editor with PowerShell plugins, including one-click Intune upload.
+  </Card>
+</CardGroup>

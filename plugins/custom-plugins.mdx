@@ -1,0 +1,125 @@
+---
+title: "Custom plugins"
+description: "Create your own PowerShell plugins to extend Deployment Editor with project-specific automation."
+---
+
+You can add your own plugins to Deployment Editor by creating a folder in the `Plugins/` directory, adding a `Plugin.ini` descriptor, and writing a PowerShell script. Deployment Editor discovers plugins automatically — no registration or recompile required.
+
+## Plugin structure
+
+A plugin is a folder containing exactly two required files:
+
+```
+Plugins/
+└── Enabled-MyPlugin/
+    ├── Plugin.ini
+    └── MyPlugin.ps1
+```
+
+You can also include additional supporting files (modules, assets, templates) in the same folder and reference them from your script using `$PSScriptRoot`.
+
+## Creating a plugin
+
+<Steps>
+  <Step title="Create the plugin folder">
+    Inside the `Plugins/` directory, create a new folder. The name must start with `Enabled-` for the plugin to appear in the Plugins menu:
+
+    ```
+    Plugins/Enabled-MyPlugin/
+    ```
+
+    To ship a plugin in a disabled state, use the `Disabled-` prefix instead. You can toggle between the two at any time by renaming the folder.
+  </Step>
+
+  <Step title="Create Plugin.ini">
+    Create a `Plugin.ini` file in your folder using the following template:
+
+    ```ini
+    ; Plugin for Deployment Editor
+
+    [Details]
+    Name        = My Plugin
+    Version     = 1.0
+    Date        = 2025/01/01
+    Description = A short description of what this plugin does.
+    Author      = Your Name
+    Website     = https://example.com
+
+    [Script]
+    File          = MyPlugin.ps1
+    UnloadProject = No
+    ```
+
+    All `[Details]` fields are optional but recommended — `Name` and `Description` are displayed in the Plugins menu. The `File` field under `[Script]` is required and must match the filename of your PowerShell script.
+
+    Set `UnloadProject = Yes` if your plugin modifies the project folder in a way that would leave the editor holding stale file handles — for example, if you rename, move, or package the project directory. When set to `Yes`, Deployment Editor closes the project after the plugin finishes.
+  </Step>
+
+  <Step title="Write the plugin script">
+    Create the PowerShell script named in the `File` field. Your script must declare `$ProjectPath` as a mandatory parameter — Deployment Editor passes the current project's folder path through this parameter every time the plugin runs.
+
+    Here is the full source of the built-in **Hello World** plugin, which makes a good starting point:
+
+    ```powershell
+    <#
+        Hello World Plugin
+    #>
+
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$ProjectPath
+    )
+
+    try {
+        Write-Host "Hello world!"
+        Write-Host "The project path is: $ProjectPath"
+        Pause
+    }
+    catch {
+        throw
+    }
+    finally {
+    }
+    ```
+
+    From `$ProjectPath` you have full access to every file in the project. Use standard PowerShell cmdlets to read, write, or process project files:
+
+    ```powershell
+    # Read the compiled deployment script
+    $deployScript = Get-Content -Path (Join-Path $ProjectPath "Invoke-AppDeployToolkit.ps1") -Raw
+
+    # Copy a file into the project
+    Copy-Item -Path "$PSScriptRoot\MyTemplate.xml" -Destination $ProjectPath -Force
+
+    # List all files in the project
+    Get-ChildItem -Path $ProjectPath -Recurse
+    ```
+  </Step>
+</Steps>
+
+## Plugin.ini field reference
+
+### [Details]
+
+| Field         | Required | Description                                              |
+|---------------|----------|----------------------------------------------------------|
+| `Name`        | No       | Display name shown in the Plugins menu                   |
+| `Version`     | No       | Plugin version number                                    |
+| `Date`        | No       | Release date in `YYYY/MM/DD` format                      |
+| `Description` | No       | Short description displayed alongside the plugin name    |
+| `Author`      | No       | Author or organization name                              |
+| `Website`     | No       | URL for documentation or the plugin's source             |
+
+### [Script]
+
+| Field           | Required | Description                                                                           |
+|-----------------|----------|---------------------------------------------------------------------------------------|
+| `File`          | Yes      | Filename of the PowerShell script to run, relative to the plugin folder               |
+| `UnloadProject` | No       | Set to `Yes` to close the current project after the plugin runs. Defaults to `No`.   |
+
+## Tips
+
+- Use `$PSScriptRoot` to reference files bundled alongside your script (assets, helper modules, templates).
+- If your plugin installs PowerShell modules or makes external network calls, handle errors explicitly so that failures surface clearly to the user.
+- Add a `Pause` call at the end of interactive plugins so the console window stays open long enough for the user to read the output.
+- Test your plugin with the **Hello World** plugin as a reference — it is the simplest valid plugin and confirms that `$ProjectPath` is being received correctly.

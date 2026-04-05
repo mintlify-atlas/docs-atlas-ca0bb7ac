@@ -1,0 +1,125 @@
+---
+title: "Packaging workflow"
+description: "End-to-end guide for creating a deployment-ready PSADT package, from receiving an installer to a finished Intune or SCCM deployment."
+---
+
+This guide walks you through the complete packaging process in Deployment Editor — from receiving an installer file to producing a tested, deployment-ready package.
+
+<Steps>
+  <Step title="Create a new project">
+    Open Deployment Editor and choose **New Project** from the welcome dialog or the **File** menu.
+
+    Fill in the project details:
+
+    | Field | Description |
+    |-------|-------------|
+    | `AppVendor` | The software publisher (e.g., `7-Zip`) |
+    | `AppName` | The product name (e.g., `7-Zip`) |
+    | `AppVersion` | The version you are packaging (e.g., `25.01`) |
+    | `AppArch` | Target architecture: `x64`, `x86`, or `ARM64` |
+
+    <Tip>
+      Keep naming consistent across all your packages. A convention such as `{Vendor}_{Name}_{Version}_{Arch}` makes projects easy to find and sort.
+    </Tip>
+
+    <Warning>
+      Do not use spaces in the project folder name. Use underscores or hyphens to avoid path issues during compilation and packaging.
+    </Warning>
+
+    Deployment Editor creates a self-contained project folder with a PSADT template, a database file, and a `SupportFiles` directory ready for additional resources.
+  </Step>
+
+  <Step title="Import the installer">
+    Add the installer to your project using one of the three import methods:
+
+    - **MSI import** — drag the `.msi` file or use **File > Import Windows Installer**. Deployment Editor reads the MSI database automatically and fills in `AppVendor`, `AppName`, `AppVersion`, and `ProductCode`.
+    - **EXE import** — use **File > Import Windows Executable**. Deployment Editor reads the file properties (`FileDescription`, `CompanyName`, `FileVersion`) and populates the project settings.
+    - **WinGet import** — use **File > WinGet Import** to pull a package directly from the WinGet repository without a local installer file.
+
+    After a successful import, Deployment Editor generates the initial deployment sequence automatically.
+
+    See the dedicated guides for step-by-step instructions:
+    - [Import MSI and EXE files](/guides/import-msi-exe)
+    - [WinGet import](/guides/winget-import)
+  </Step>
+
+  <Step title="Build the deployment sequences">
+    Use the visual sequence editor to define what happens during **Install**, **Uninstall**, and **Repair**.
+
+    Each sequence is divided into phases:
+    - **Pre-Install / Pre-Uninstall / Pre-Repair** — prerequisites, process closures, user prompts
+    - **Install / Uninstall / Repair** — the main installer or uninstaller action
+    - **Post-Install / Post-Uninstall / Post-Repair** — shortcuts, registry entries, cleanup
+
+    Add PSADT commands by selecting them from the command list. Use the search box to filter available commands. Set parameter values in the action editor on the right.
+
+    <Tip>
+      Drag and drop an installer file directly onto the sequence list to automatically generate the corresponding install action.
+    </Tip>
+
+    <Warning>
+      Always build an Uninstall sequence. Packages deployed through Intune or SCCM must support clean removal.
+    </Warning>
+  </Step>
+
+  <Step title="Configure project settings">
+    Open **Project > Project Settings** to review and adjust:
+
+    - Application metadata (`AppVendor`, `AppName`, `AppVersion`, `AppArch`, `AppLang`, `AppRevision`)
+    - Exit codes for success (`AppSuccessExitCodes`) and reboot (`AppRebootExitCodes`)
+    - Processes to close before installation (`AppProcessesToClose`)
+    - Whether the package requires administrator rights (`RequireAdmin`)
+
+    Add any extra files (license files, configuration templates, companion tools) to the `SupportFiles` folder inside the project. They are included in the compiled package automatically.
+
+    <Tip>
+      Open the project folder directly from **Project > Open Project Folder** to manage support files in Windows Explorer.
+    </Tip>
+  </Step>
+
+  <Step title="Compile the deployment script">
+    When your sequences are complete, generate the final PowerShell script by selecting **File > Compile** (or the equivalent toolbar action).
+
+    Deployment Editor merges your sequence database with the project's `Invoke-AppDeployToolkit.ps1.template` and writes the output to `Invoke-AppDeployToolkit.ps1`.
+
+    Review the generated script in the built-in preview mode or open it in VS Code using **Project > Open with VS Code**.
+
+    <Note>
+      Each project carries its own template file. Editing the template for one project does not affect other projects, giving you full flexibility across different customers or packaging standards.
+    </Note>
+  </Step>
+
+  <Step title="Test in Windows Sandbox">
+    Before deploying to production, validate the package in an isolated environment using the built-in Windows Sandbox integration.
+
+    Select **Run > Run in Windows Sandbox**. Deployment Editor maps your project folder into the sandbox as read-only and launches `Invoke-AppDeployToolkit.exe` automatically.
+
+    Check that:
+    - The installer completes without errors
+    - The application appears correctly after installation
+    - The uninstall sequence removes the application cleanly
+
+    See [Test in Windows Sandbox](/guides/windows-sandbox) for setup instructions.
+  </Step>
+
+  <Step title="Package for Intune or SCCM">
+    Once testing passes, create the final deployment artifact:
+
+    - **Intune** — use **Export > Create Intune Package** to generate a `.intunewin` file. See [Create an Intune package](/guides/intune-package) for details.
+    - **SCCM / MECM** — copy the compiled project folder to your SCCM content library and create a new application pointing to `Invoke-AppDeployToolkit.exe`.
+
+    Standard command lines:
+
+    ```powershell
+    # Install
+    Invoke-AppDeployToolkit.exe -DeploymentType Install -DeployMode Silent
+
+    # Uninstall
+    Invoke-AppDeployToolkit.exe -DeploymentType Uninstall -DeployMode Silent
+    ```
+
+    <Tip>
+      For automated Intune upload without leaving Deployment Editor, use the Microsoft Intune Upload plugin. See [Plugins overview](/plugins/overview).
+    </Tip>
+  </Step>
+</Steps>

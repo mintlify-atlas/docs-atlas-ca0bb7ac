@@ -1,0 +1,54 @@
+---
+title: "Software log reader"
+description: "Use the built-in log reader to open and inspect Windows software installation logs without leaving Deployment Editor."
+---
+
+Deployment Editor includes a built-in log reader for `.log` files, added in version 2.2.0. You can open and review Windows software installation logs directly from within the editor, without switching to an external tool.
+
+## Common log locations
+
+PSADT writes its installation logs to the standard Windows software log directory:
+
+```text
+C:\Windows\Logs\Software
+```
+
+Each deployment creates a log file named after the application, for example:
+
+```text
+C:\Windows\Logs\Software\7-Zip_Install.log
+```
+
+<Steps>
+  <Step title="Open the log reader">
+    Select **Tools > Windows Software Logs** from the main menu.
+
+    The log reader window (`LogReaderWindow`) opens and defaults to `C:\Windows\Logs\Software`.
+
+    <Note>
+      You can also navigate to any folder on your system and open any `.log` file — the reader is not limited to the default software log directory.
+    </Note>
+  </Step>
+
+  <Step title="Select a log file">
+    Browse to the log file you want to inspect and open it.
+
+    The log reader displays the file contents line by line, preserving the original formatting and timestamps written by PSADT.
+  </Step>
+
+  <Step title="Read and analyse the log">
+    Scan the log for key indicators:
+
+    - **Exit codes** — a `0` exit code indicates success; non-zero codes indicate errors
+    - **Error messages** — search for lines containing `Error` or `Failed` to quickly find problems
+    - **Installation phase markers** — PSADT logs mark each phase (`Pre-Install`, `Install`, `Post-Install`) so you can trace exactly where an issue occurred
+
+    <Tip>
+      After a Windows Sandbox test run, copy the log file out of the sandbox before closing it. Sandbox contents are permanently deleted when the window closes.
+    </Tip>
+
+    <Tip>
+      If a deployment fails silently, the exit code in the log is the fastest way to identify the root cause. Cross-reference non-zero exit codes with the installer vendor's documentation or the standard Windows Installer error code list.
+    </Tip>
+  </Step>
+</Steps>

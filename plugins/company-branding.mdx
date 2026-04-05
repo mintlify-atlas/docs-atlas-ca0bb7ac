@@ -1,0 +1,76 @@
+---
+title: "Company branding plugin"
+description: "Replace the default PSADT assets with your own corporate branding files."
+---
+
+The **Company Branding** plugin copies a set of custom assets into the current PSADT project, replacing the default PSAppDeployToolkit branding with your organization's own files. This is useful when you want every package to carry consistent corporate imagery without manually overwriting files in each project.
+
+## Plugin.ini
+
+```ini
+; Plugin for Deployment Editor
+
+[Details]
+Name        = Company Branding
+Version     = 1.0
+Date        = 2025/01/15
+Description = This plugin replaces the default PSADT assets with your own.
+Author      = TUGI
+Website     = https://www.tugi.ch
+
+[Script]
+File = CompanyBranding.ps1
+```
+
+## How it works
+
+The plugin script is intentionally minimal:
+
+```powershell
+param(
+    [Parameter(Mandatory = $true)]
+    [string]$ProjectPath
+)
+
+try {
+    Copy-Item -Path "$PSScriptRoot\Assets" -Destination "$ProjectPath" -Recurse -Force
+    Write-Host "Successfully copied branded corporate assets into the PSADT project!"
+    Pause
+}
+catch {
+    throw
+}
+```
+
+When triggered, it copies the entire `Assets/` subfolder from the plugin directory into the root of your project folder, using `-Force` to overwrite any existing files with the same names.
+
+<Note>
+The `Assets/` folder is not included in the repository by default — you need to add your own branding files there. The folder must exist inside `Plugins/Enabled-CompanyBranding/` before you run the plugin.
+</Note>
+
+## Setup
+
+<Steps>
+  <Step title="Prepare your branded assets">
+    Gather the files you want to use as replacements — typically images, icons, or other resources that PSADT loads at runtime (for example, application banners or logo files).
+  </Step>
+  <Step title="Create the Assets folder">
+    Inside `Plugins/Enabled-CompanyBranding/`, create a folder named `Assets/` and place your branding files in it, mirroring the subfolder structure expected by your PSADT projects.
+
+    ```
+    Plugins/
+    └── Enabled-CompanyBranding/
+        ├── Plugin.ini
+        ├── CompanyBranding.ps1
+        └── Assets/
+            └── (your branding files)
+    ```
+  </Step>
+  <Step title="Run the plugin">
+    Open your project in Deployment Editor, then go to **Plugins** and select **Company Branding**. The plugin copies everything inside `Assets/` into your project folder immediately.
+  </Step>
+</Steps>
+
+<Note>
+Because the copy uses `-Recurse -Force`, any file in the `Assets/` folder that matches an existing file in the project will be silently overwritten. Review the contents of `Assets/` before running the plugin on a project where you have made manual asset customizations.
+</Note>

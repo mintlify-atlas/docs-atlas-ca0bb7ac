@@ -1,0 +1,107 @@
+---
+title: "Templates"
+description: "Understand how project-scoped templates work — each project carries its own script template, enabling per-package customisation without global conflicts."
+---
+
+Starting with v1.0.7, Deployment Editor uses a **project-scoped template system**. Instead of a single global template shared across all packages, each project contains its own template file. When you compile a project, Deployment Editor uses that project's template — and only that template — to produce the final deployment script.
+
+## How templates work
+
+The template file lives alongside the other project files:
+
+```plaintext
+MyApp_1.0.0_x64/
+├── Invoke-AppDeployToolkit.ps1.template   ← source template
+└── Invoke-AppDeployToolkit.ps1            ← compiled output
+```
+
+During compilation, Deployment Editor:
+
+1. Reads `Invoke-AppDeployToolkit.ps1.template`
+2. Fills in the `$adtSession` metadata from your project settings
+3. Inserts the generated action blocks for each phase (Install, Uninstall, Repair)
+4. Writes the result to `Invoke-AppDeployToolkit.ps1`
+
+The template itself is a standard PowerShell script. You can edit it directly in any text editor or via **Project > Open with VS Code**.
+
+## The $adtSession hashtable
+
+The template declares the `$adtSession` hashtable, which PSADT uses to identify the application and control session behaviour. Deployment Editor substitutes the placeholder tokens with your project settings at compile time.
+
+```powershell
+$adtSession = @{
+    # App variables.
+    AppVendor = '<ProductPublisher>'
+    AppName   = '<ProductName>'
+    AppVersion = '<ProductVersion>'
+    AppArch   = '<ProductArchitecture>'
+    AppLang   = '<ProductLanguage>'
+    AppRevision = '01'
+    AppSuccessExitCodes = @(0)
+    AppRebootExitCodes  = @(1641, 3010)
+    AppProcessesToClose = @()
+    AppScriptVersion = '1.0.0'
+    AppScriptDate    = '<ScriptDate>'
+    AppScriptAuthor  = '<ScriptAuthor>'
+    RequireAdmin = $true
+
+    # Install Titles (only set here to override toolkit defaults).
+    InstallName  = ''
+    InstallTitle = ''
+
+    # Script variables.
+    DeployAppScriptFriendlyName = $MyInvocation.MyCommand.Name
+    DeployAppScriptParameters   = $PSBoundParameters
+    DeployAppScriptVersion      = '4.1.8'
+}
+```
+
+After compilation, the placeholder tokens are replaced with the values from your project settings. For the 7-Zip example project, `<ProductPublisher>` becomes `7-Zip`, `<ProductVersion>` becomes `25.01`, and so on.
+
+## Placeholder tokens
+
+| Token | Replaced with |
+|---|---|
+| `<ProductPublisher>` | AppVendor |
+| `<ProductName>` | AppName |
+| `<ProductVersion>` | AppVersion |
+| `<ProductArchitecture>` | AppArch |
+| `<ProductLanguage>` | AppLang |
+| `<ScriptDate>` | Current date at compile time |
+| `<ScriptAuthor>` | Author field from project settings |
+| `<InstallationPart>` | Generated Install phase actions |
+| `<UninstallPart>` | Generated Uninstall phase actions |
+| `<RepairPart>` | Generated Repair phase actions |
+
+## Benefits of per-project templates
+
+<Note>
+Because each project owns its template, you can maintain different PSADT configurations, registry conventions, or corporate branding standards per project — without any of them interfering with each other.
+</Note>
+
+Practical benefits include:
+
+- **No global conflicts** — changing a template for one project does not affect any other project
+- **Version control per project** — the template is part of the project folder, so it is committed alongside the installer files and the `.db` database
+- **Customer or environment standards** — you can start from a customised template for a given customer, PSADT version, or deployment platform (Intune, SCCM, manual)
+- **PSADT version pinning** — the template's `DeployAppScriptVersion` value controls which PSADT module version the project expects
+
+## Customising a template
+
+To modify the template for a project:
+
+<Steps>
+  <Step title="Open the project folder">
+    Select **Project > Open Project Folder** in the menu bar.
+  </Step>
+  <Step title="Edit the template file">
+    Open `Invoke-AppDeployToolkit.ps1.template` in a text editor or VS Code. Make your changes — for example, adjusting the `AppSuccessExitCodes`, adding a pre-built registry entry, or changing the `RequireAdmin` default.
+  </Step>
+  <Step title="Recompile the project">
+    Return to Deployment Editor and click **Compile**. The changes from the template are applied to the output `Invoke-AppDeployToolkit.ps1`.
+  </Step>
+</Steps>
+
+<Warning>
+Do not edit `Invoke-AppDeployToolkit.ps1` directly. It is overwritten every time you compile. All persistent customisations must go in the `.template` file.
+</Warning>

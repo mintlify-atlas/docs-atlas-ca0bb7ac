@@ -1,97 +1,67 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Deployment Editor"
+description: "Visual software packaging editor for PSAppDeployToolkit (PSADT). Build professional Windows deployment packages with a GUI — no PowerShell expertise required."
 ---
 
-## Setting up
+Deployment Editor is a visual, project-based tool for creating enterprise-grade Windows software packages using **PSAppDeployToolkit (PSADT)**. Instead of hand-writing complex PowerShell deployment scripts, you build your install, uninstall, and repair logic through an intuitive GUI — and Deployment Editor generates a fully structured, production-ready script automatically.
 
-Get your documentation site up and running in minutes.
+Designed for endpoint management engineers, IT administrators, and software packaging specialists working with **Microsoft Intune**, **SCCM/MECM**, and enterprise Windows environments.
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Download the portable ZIP or MSI installer and get running in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Create your first deployment package from scratch with a step-by-step walkthrough.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Packaging workflow" icon="box" href="/guides/packaging-workflow">
+    Learn the full end-to-end workflow for building PSADT packages.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Plugin system" icon="puzzle-piece" href="/plugins/overview">
+    Extend Deployment Editor with PowerShell plugins, including Intune upload.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Key features
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Visual sequence editor" icon="list-check" href="/concepts/sequence-editor">
+    Build Install, Uninstall, and Repair sequences by clicking — no PowerShell knowledge required.
+  </Card>
+  <Card title="Project-based architecture" icon="folder-open" href="/concepts/projects">
+    Each package is self-contained with its own template, settings, and PSADT version.
+  </Card>
+  <Card title="MSI & EXE import" icon="file-import" href="/guides/import-msi-exe">
+    Auto-extract metadata from MSI and EXE files to pre-fill package settings.
+  </Card>
+  <Card title="WinGet import" icon="cloud-arrow-down" href="/guides/winget-import">
+    Generate deployment packages directly from WinGet package manifests.
+  </Card>
+  <Card title="Windows Sandbox testing" icon="flask" href="/guides/windows-sandbox">
+    Test your deployment in an isolated Windows Sandbox environment safely.
+  </Card>
+  <Card title="Intune upload plugin" icon="cloud-upload" href="/plugins/intune-upload">
+    Package and upload Win32 apps directly to Microsoft Intune with one click.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## How it works
 
-## Need inspiration?
+<Steps>
+  <Step title="Create a new project">
+    Open Deployment Editor and create a new project. Enter your application name, vendor, version, and architecture. Each project gets its own folder with a bundled PSADT template.
+  </Step>
+  <Step title="Build your sequences">
+    Use the sequence editor to add PSADT commands for Installation, Uninstallation, and Repair phases. Search the built-in command library, configure parameters, and reorder steps visually.
+  </Step>
+  <Step title="Generate the deployment script">
+    Click **Compile** to generate `Invoke-AppDeployToolkit.ps1` from your sequences and project template. The script is fully PSADT v4 compatible and ready for deployment.
+  </Step>
+  <Step title="Package and deploy">
+    Create an Intune `.intunewin` package directly from the editor, or use the Intune Upload plugin to publish your app to Microsoft Intune automatically.
+  </Step>
+</Steps>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Note>
+  Deployment Editor is **free and open source** under the GPL-3.0 license. No licensing costs, no limitations.
+</Note>

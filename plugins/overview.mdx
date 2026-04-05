@@ -1,0 +1,103 @@
+---
+title: "Plugin overview"
+description: "Extend Deployment Editor with PowerShell plugins that run against your open project."
+---
+
+Plugins let you run custom PowerShell scripts directly from Deployment Editor, using the current project as their working context. Every built-in feature that sits outside the core editor — such as uploading to Intune or applying company branding — is implemented as a plugin, and you can add your own.
+
+## How plugins work
+
+Each plugin lives in a subfolder inside the `Plugins/` directory. The folder name controls whether the plugin is active:
+
+| Folder prefix | State    |
+|---------------|----------|
+| `Enabled-`    | Active — shown in the Plugins menu |
+| `Disabled-`   | Inactive — ignored by the editor |
+
+To disable a plugin, rename its folder from `Enabled-PluginName` to `Disabled-PluginName`. To re-enable it, rename it back.
+
+Every plugin consists of two files:
+
+- **`Plugin.ini`** — metadata and configuration
+- **A PowerShell script** — the plugin's logic
+
+When you trigger a plugin from the editor, Deployment Editor passes the current project's folder path as `$ProjectPath` to the plugin script. The script can then read, write, or process any file inside the project.
+
+## Plugin.ini format
+
+```ini
+; Plugin for Deployment Editor
+
+[Details]
+Name        = My Plugin
+Version     = 1.0
+Date        = 2025/01/01
+Description = A short description of what this plugin does.
+Author      = Your Name
+Website     = https://example.com
+
+[Script]
+File          = MyPlugin.ps1
+UnloadProject = Yes
+```
+
+### [Details] fields
+
+| Field         | Description                                      |
+|---------------|--------------------------------------------------|
+| `Name`        | Display name shown in the Plugins menu           |
+| `Version`     | Plugin version number                            |
+| `Date`        | Release date in `YYYY/MM/DD` format              |
+| `Description` | Short description of the plugin's purpose        |
+| `Author`      | Plugin author name                               |
+| `Website`     | Optional URL for more information                |
+
+### [Script] fields
+
+| Field           | Description                                                                 |
+|-----------------|-----------------------------------------------------------------------------|
+| `File`          | Filename of the PowerShell script to run (relative to the plugin folder)    |
+| `UnloadProject` | If `Yes`, Deployment Editor closes the current project after the plugin runs |
+
+<Note>
+`UnloadProject = Yes` is intended for plugins that modify or move the project directory — for example, packaging it into a `.intunewin` file and uploading it. It prevents the editor from holding stale file handles after the operation completes.
+</Note>
+
+## Built-in plugins
+
+<CardGroup cols={2}>
+  <Card title="Intune upload" icon="cloud-arrow-up" href="/plugins/intune-upload">
+    Build a `.intunewin` package and upload it to Microsoft Intune as a Win32 app using Microsoft Graph.
+  </Card>
+  <Card title="Company branding" icon="palette" href="/plugins/company-branding">
+    Replace the default PSADT assets with your own corporate branding files.
+  </Card>
+  <Card title="Install PSAppDeployToolkit" icon="download" href="/plugins/custom-plugins">
+    Install the PSAppDeployToolkit PowerShell module from the PowerShell Gallery.
+  </Card>
+  <Card title="Hello World" icon="hand-wave" href="/plugins/custom-plugins">
+    A minimal example plugin that prints the project path — useful as a starting point for custom plugins.
+  </Card>
+</CardGroup>
+
+## Directory layout example
+
+```
+Plugins/
+├── Enabled-Upload_MicrosoftIntune/
+│   ├── Plugin.ini
+│   └── Upload-MicrosoftIntune.ps1
+├── Enabled-CompanyBranding/
+│   ├── Plugin.ini
+│   ├── CompanyBranding.ps1
+│   └── Assets/
+├── Enabled-Install_PSAppDeployToolkit/
+│   ├── Plugin.ini
+│   └── Install-PSAppDeployToolkit.ps1
+├── Enabled-HelloWorld/
+│   ├── Plugin.ini
+│   └── HelloWorld.ps1
+└── Disabled-MyPlugin/        ← disabled; ignored by the editor
+    ├── Plugin.ini
+    └── MyPlugin.ps1
+```

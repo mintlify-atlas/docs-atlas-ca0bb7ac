@@ -1,0 +1,305 @@
+---
+title: "PSADT command reference"
+description: "Complete reference for all PSADT v4 commands available in Deployment Editor, including parameter types, action options, and inline script support."
+---
+
+## Overview
+
+Deployment Editor ships with a bundled SQLite database (`PSADT.sqlite`) that contains all PSADT v4 commands and their parameters. When you add an action to a deployment sequence, the editor reads this database to populate the command picker and parameter fields — no internet connection is required.
+
+The database covers 134 commands across functional areas including application management, file operations, registry access, UI dialogs, service control, and more.
+
+<Note>
+  The `PSADT.sqlite` file lives in the `Scripts/` folder of the source repository. You can regenerate it from scratch using the `PSADT4-GenerateDatabase.pb` script if you need to update it for a newer PSADT release.
+</Note>
+
+---
+
+## Action options
+
+Every action in a sequence shares three common options regardless of which command you choose.
+
+### Continue on error
+
+When enabled, execution continues to the next action even if the current one fails. The generated script uses `-ErrorAction SilentlyContinue` on the command call.
+
+When disabled (the default), a failure stops the deployment and the session exits with an error code.
+
+### Disable this action
+
+Toggles the action off without removing it from the sequence. Disabled actions are skipped during script generation. Use this to temporarily exclude a step during testing without losing its configuration.
+
+Toggling either option triggers an automatic save.
+
+### Condition
+
+Each action can carry an optional conditional expression. When a condition is set, the generated script wraps the command in an `if` block so it only runs when the expression evaluates to `$true`.
+
+```powershell
+if ($condition) {
+    Start-ADTMsiProcess -Action Install -FilePath "MyApp.msi"
+}
+```
+
+You can use any valid PowerShell expression, including references to session variables, environment checks, or registry reads.
+
+### Variable assignment
+
+You can capture the output of any command into a named variable. The variable is then available in subsequent actions or inline scripts within the same sequence phase.
+
+```powershell
+$installedApps = Get-ADTApplication -Name "MyApp"
+```
+
+---
+
+## Parameter types
+
+Parameters in the action editor are labelled with their type so you know what format to provide.
+
+| Type | Description |
+|---|---|
+| `String` | Free-text value, e.g. a file path or registry key |
+| `String[]` | Comma-separated list of strings |
+| `SwitchParameter` | Boolean flag — enable or leave empty |
+| `Int32` / `Int64` | Integer numeric value |
+| `Boolean` | `$true` or `$false` |
+| `Guid` | A valid GUID string (e.g. `{12345678-1234-1234-1234-123456789012}`) |
+| `ScriptBlock` | A PowerShell script block expression |
+| `ActionPreference` | PowerShell preference value such as `Stop` or `SilentlyContinue` |
+| `FileInfo` | A file path resolved to a FileInfo object |
+| `DirectoryInfo` | A directory path |
+| `DriveInfo` | A drive letter or path |
+| `ServiceController` | A service object |
+| `NTAccount` | A Windows account in `DOMAIN\Username` format |
+| `SecurityIdentifier` | A Windows SID string |
+
+Required parameters are marked with an asterisk in the action editor. Optional parameters can be left blank.
+
+---
+
+## Custom PowerShell inline scripts
+
+In addition to the built-in PSADT commands, you can add a **Custom PowerShell** action. This opens the built-in Monaco Editor (the same editor used in VS Code) where you write arbitrary PowerShell.
+
+Inline scripts are compiled verbatim into the deployment script inside the appropriate phase block. You have full access to all PSADT session variables and any previously assigned variables in the sequence.
+
+```powershell
+# Example inline script
+$logPath = "$env:SystemRoot\Logs\Software\MyApp-Custom.log"
+Add-Content -Path $logPath -Value "Custom step executed at $(Get-Date)"
+```
+
+<Tip>
+  Use inline scripts for logic that doesn't map cleanly to a single PSADT command — loops, conditional branching, or calls to cmdlets outside the PSADT library.
+</Tip>
+
+---
+
+## Commands by category
+
+<AccordionGroup>
+
+  <Accordion title="Application installation — MSI and EXE">
+    These commands handle launching installers and managing MSI databases.
+
+    | Command | Description |
+    |---|---|
+    | `Start-ADTMsiProcess` | Install, uninstall, patch, or repair an MSI or MSP file using `msiexec.exe`. Automatically generates a verbose log and skips if already installed. |
+    | `Start-ADTMsiProcessAsUser` | Same as `Start-ADTMsiProcess` but runs in a user session from SYSTEM context. |
+    | `Start-ADTMspProcess` | Applies an MSP patch file to any matching installed product. |
+    | `Start-ADTMspProcessAsUser` | Same as `Start-ADTMspProcess` but runs in a user session. |
+    | `Start-ADTProcess` | Executes any process (EXE, script, command) with configurable return-code handling. |
+    | `Start-ADTProcessAsUser` | Invokes a process from SYSTEM in another user's session. |
+    | `Install-ADTMSUpdates` | Installs all `.exe`, `.msu`, or `.msp` updates found in a directory, skipping already-installed ones. |
+    | `Install-ADTSCCMSoftwareUpdates` | Scans for outstanding SCCM updates and installs pending ones. |
+    | `Uninstall-ADTApplication` | Removes one or more applications by name, filter script, or product code, using the registered uninstall string. |
+    | `Get-ADTMsiTableProperty` | Reads properties from an MSI database table or summary information stream. |
+    | `New-ADTMsiTransform` | Creates or modifies an MST transform file for an MSI database. |
+    | `Set-ADTMsiProperty` | Sets a property value in the MSI property table. |
+    | `Get-ADTMsiExitCodeMessage` | Looks up the human-readable message for an MSI exit code from `msimsg.dll`. |
+  </Accordion>
+
+  <Accordion title="Application detection">
+    Commands for querying installed software and processes.
+
+    | Command | Description |
+    |---|---|
+    | `Get-ADTApplication` | Queries the registry for installed applications by name, product code, or filter script. Returns publisher, name, version, uninstall string, and more. |
+    | `Get-ADTRunningProcesses` | Returns which processes from a given list are currently running. |
+    | `Get-ADTWindowTitle` | Searches for windows by title, handle, or parent process name. |
+    | `Get-ADTExecutableInfo` | Retrieves version, bitness, and other characteristics of a Windows PE executable. |
+    | `Get-ADTPEFileArchitecture` | Determines whether a PE file (`.exe`, `.dll`, `.sys`, etc.) is 32-bit or 64-bit. |
+    | `Get-ADTFileVersion` | Returns the `FileVersion` (or `ProductVersion`) of a file. |
+    | `Get-ADTFreeDiskSpace` | Returns free disk space in MB for a specified drive. |
+  </Accordion>
+
+  <Accordion title="File and folder operations">
+    Commands for copying, removing, and managing files, folders, and archives.
+
+    | Command | Description |
+    |---|---|
+    | `Copy-ADTFile` | Copies files or directories to a destination, with optional recursion, flattening, and Robocopy support. |
+    | `Copy-ADTFileToUserProfiles` | Copies files into every user profile on the system, including the default profile for new users. |
+    | `Remove-ADTFile` | Removes files or folders by path, with wildcard and recursive support. |
+    | `Remove-ADTFileFromUserProfiles` | Removes files from every user profile, with filtering options for system and service accounts. |
+    | `New-ADTFolder` | Creates a folder if it does not already exist. |
+    | `Remove-ADTFolder` | Removes a folder and all its contents. |
+    | `Copy-ADTContentToCache` | Copies the toolkit content to a local cache folder (useful for Intune deployments). |
+    | `Remove-ADTContentFromCache` | Removes the cached toolkit content and restores original path variables. |
+    | `New-ADTZipFile` | Creates a new zip archive or adds content to an existing one using `Compress-Archive`. |
+    | `Mount-ADTWimFile` | Mounts a WIM image to a directory by index or name. |
+    | `Dismount-ADTWimFile` | Dismounts a WIM image and discards changes. |
+    | `Remove-ADTInvalidFileNameChars` | Strips characters from a string that are not valid in file names. |
+  </Accordion>
+
+  <Accordion title="Registry operations">
+    Commands for reading, writing, and removing registry keys and values.
+
+    | Command | Description |
+    |---|---|
+    | `Get-ADTRegistryKey` | Reads value names and data from a registry key. Supports 32-bit registry on 64-bit systems and per-user SID access. |
+    | `Set-ADTRegistryKey` | Creates or updates a registry key name, value, and data. |
+    | `Remove-ADTRegistryKey` | Deletes a registry key or value, with recursive deletion support. |
+    | `Test-ADTRegistryValue` | Checks whether a named value exists under a registry key. |
+    | `Invoke-ADTAllUsersRegistryAction` | Applies HKCU registry changes to all user profiles including the default user, by loading each NTUSER.dat hive. |
+    | `Convert-ADTRegistryPath` | Converts a registry path (e.g. `HKLM`) to the fully qualified format compatible with built-in PowerShell cmdlets. |
+    | `Get-ADTIniValue` | Reads a key value from a section of an INI file. |
+    | `Set-ADTIniValue` | Writes a key value into a section of an INI file. |
+    | `Get-ADTIniSection` | Returns all key-value pairs from a section of an INI file as an ordered hashtable. |
+    | `Set-ADTIniSection` | Writes all key-value pairs for a section of an INI file. |
+    | `Remove-ADTIniValue` | Removes a key or section from an INI file. |
+    | `Remove-ADTIniSection` | Removes a complete section from an INI file. |
+  </Accordion>
+
+  <Accordion title="User interface and dialogs">
+    Commands for showing progress, prompts, balloon tips, and reboot dialogs to users.
+
+    | Command | Description |
+    |---|---|
+    | `Show-ADTInstallationWelcome` | Displays the welcome dialog with options to close running apps, allow deferrals, check disk space, and enforce countdowns. |
+    | `Show-ADTInstallationProgress` | Opens the WPF progress window with a marquee animation and a customizable status message. |
+    | `Close-ADTInstallationProgress` | Closes the progress window created by `Show-ADTInstallationProgress`. |
+    | `Show-ADTInstallationPrompt` | Shows a branded dialog with up to three buttons (left, middle, right), an optional icon, and a configurable timeout. |
+    | `Show-ADTInstallationRestartPrompt` | Displays a restart prompt with a countdown to forced restart. Supports silent-mode restart. |
+    | `Show-ADTBalloonTip` | Shows a system-tray balloon tip (translated to a toast notification on Windows 10 and later). |
+    | `Show-ADTDialogBox` | Shows a basic dialog box with configurable title, buttons, icon, and timeout. |
+    | `Show-ADTHelpConsole` | Opens a graphical help browser for all PSADT module commands. |
+    | `Block-ADTAppExecution` | Blocks specified processes from launching and shows a custom message while the deployment is in progress. |
+    | `Unblock-ADTAppExecution` | Reverses the changes made by `Block-ADTAppExecution`, restoring normal process execution. |
+    | `Send-ADTKeys` | Sends a sequence of keystrokes to one or more application windows. |
+  </Accordion>
+
+  <Accordion title="Service management">
+    Commands for starting, stopping, and configuring Windows services.
+
+    | Command | Description |
+    |---|---|
+    | `Start-ADTServiceAndDependencies` | Starts a service and its dependencies, with options to skip dependents and wait through pending states. |
+    | `Stop-ADTServiceAndDependencies` | Stops a service and its dependencies. |
+    | `Get-ADTServiceStartMode` | Retrieves the startup mode of a service, including detection of delayed-start automatic services. |
+    | `Set-ADTServiceStartMode` | Sets the startup mode of a service to Automatic, Automatic (Delayed Start), Manual, Disabled, Boot, or System. |
+    | `Test-ADTServiceExists` | Checks whether a named service exists on the system. |
+    | `Invoke-ADTSCCMTask` | Triggers an SCCM schedule task by ID. |
+    | `Register-ADTDll` | Registers a DLL using `regsvr32.exe`, automatically selecting the correct 32-bit or 64-bit version. |
+    | `Unregister-ADTDll` | Unregisters a DLL using `regsvr32.exe`. |
+    | `Invoke-ADTRegSvr32` | Registers or unregisters a DLL file, determining bitness automatically. |
+  </Accordion>
+
+  <Accordion title="Environment and system information">
+    Commands for reading environment variables, OS info, and system state.
+
+    | Command | Description |
+    |---|---|
+    | `Get-ADTEnvironmentTable` | Returns the ADT environment data table for the current session. |
+    | `Get-ADTEnvironmentVariable` | Gets the value of a named environment variable at machine, user, or process scope. |
+    | `Set-ADTEnvironmentVariable` | Sets a named environment variable. |
+    | `Remove-ADTEnvironmentVariable` | Removes a named environment variable. |
+    | `Update-ADTEnvironmentPsProvider` | Refreshes the current PowerShell session with updated environment variable values. |
+    | `Get-ADTOperatingSystemInfo` | Returns information about the OS: name, version, edition, architecture, and more. |
+    | `Get-ADTPendingReboot` | Checks WMI and the registry for pending reboot conditions across CBS, Windows Update, SCCM, App-V, and file rename operations. |
+    | `Get-ADTLoggedOnUser` | Retrieves session details for all logged-on users including RDP sessions, via Win32 APIs. |
+    | `Get-ADTUserProfiles` | Returns profile path, SID, and account name for all user profiles including the Default User. |
+    | `Test-ADTBattery` | Returns whether the machine is on AC power; use `-PassThru` for detailed battery status. |
+    | `Test-ADTNetworkConnection` | Checks for an active network connection by interface type (ethernet, Wi-Fi, etc.). |
+    | `Test-ADTPowerPoint` | Detects whether PowerPoint is running in fullscreen slideshow or presentation mode. |
+    | `Test-ADTMicrophoneInUse` | Checks whether the microphone is currently in use by any application. |
+    | `Test-ADTUserIsBusy` | Returns `$true` if the user has presentation mode enabled, the microphone is in use, or PowerPoint is presenting. |
+    | `Test-ADTEspActive` | Checks whether the device is within an Autopilot Enrollment Status Page (ESP) phase. |
+    | `Test-ADTOobeCompleted` | Checks whether the device has completed the Out-of-Box Experience. |
+    | `Test-ADTCallerIsAdmin` | Returns `$true` if the current user is a member of the Administrators group. |
+    | `Test-ADTMutexAvailability` | Waits up to a configurable timeout for a named mutex to become available. |
+    | `Test-ADTMSUpdates` | Checks whether a specified Windows update KB is installed. |
+    | `Get-ADTUserNotificationState` | Gets the notification state for the specified user. |
+    | `Get-ADTPresentationSettingsEnabledUsers` | Returns users who have presentation mode enabled. |
+    | `Update-ADTDesktop` | Refreshes the Windows Explorer Shell, reloading desktop icons and environment variables. |
+    | `Update-ADTGroupPolicy` | Runs `gpupdate.exe` to refresh Group Policy for computer and user. |
+    | `Enable-ADTTerminalServerInstallMode` | Switches an RDS/Citrix server to user install mode. |
+    | `Disable-ADTTerminalServerInstallMode` | Switches an RDS/Citrix server back to user execute mode. |
+    | `Set-ADTPowerShellCulture` | Changes the current thread's Culture and UICulture. |
+    | `Get-ADTPowerShellProcessPath` | Returns the path to the current PowerShell executable (Windows PowerShell or PowerShell Core). |
+  </Accordion>
+
+  <Accordion title="Shortcuts and permissions">
+    Commands for creating and modifying shortcuts, and setting file or folder permissions.
+
+    | Command | Description |
+    |---|---|
+    | `New-ADTShortcut` | Creates a `.lnk` or `.url` shortcut with configurable target, arguments, icon, description, working directory, window style, and hotkey. |
+    | `Get-ADTShortcut` | Reads the properties of an existing `.lnk` or `.url` shortcut. |
+    | `Set-ADTShortcut` | Modifies only the specified properties of an existing shortcut. |
+    | `Set-ADTItemPermission` | Changes file or folder permissions for a user or group — add, remove, or replace, with inheritance and propagation control. |
+    | `Set-ADTActiveSetup` | Configures an Active Setup entry in HKLM that runs a stub on next user logon, enabling per-user post-install tasks. |
+  </Accordion>
+
+  <Accordion title="Session and module management">
+    Internal PSADT lifecycle commands for managing deployment sessions and callbacks.
+
+    | Command | Description |
+    |---|---|
+    | `Open-ADTSession` | Opens a new ADT deployment session with the configured parameters. |
+    | `Close-ADTSession` | Closes the active session, invokes registered callbacks, and exits the process with the last exit code. |
+    | `Get-ADTSession` | Returns the most recent active ADT session object. |
+    | `Test-ADTSessionActive` | Returns the count of currently active ADT sessions. |
+    | `Initialize-ADTModule` | Initializes the ADT module environment, clearing callbacks and setting up the environment table. |
+    | `Test-ADTModuleInitialized` | Returns `$true` if the ADT module has been initialized. |
+    | `Add-ADTModuleCallback` | Registers a callback function at a specified hook point (OnInit, PreOpen, PostOpen, etc.). |
+    | `Remove-ADTModuleCallback` | Removes a registered callback from a hook point. |
+    | `Clear-ADTModuleCallback` | Removes all callbacks from a hook point. |
+    | `Get-ADTModuleCallback` | Returns all registered callbacks for a hook point in registration order. |
+    | `Get-ADTConfig` | Retrieves the current ADT module configuration. |
+    | `Get-ADTCommandTable` | Returns the ADT safe command lookup table used within the module. |
+    | `Get-ADTStringTable` | Returns the initialized string database. |
+    | `Export-ADTEnvironmentTableToSessionState` | Exports the environment table variables into the caller's SessionState. |
+    | `Get-ADTDeferHistory` | Reads the deferral history from the registry for the current application. |
+    | `Set-ADTDeferHistory` | Writes deferral history to the registry. |
+    | `Reset-ADTDeferHistory` | Clears all deferral history for the current application. |
+  </Accordion>
+
+  <Accordion title="Logging and utilities">
+    Commands for logging, encoding, error handling, and miscellaneous helpers.
+
+    | Command | Description |
+    |---|---|
+    | `Write-ADTLogEntry` | Writes a message to the deployment log in CMTrace-compatible or legacy text format, with configurable severity. |
+    | `Resolve-ADTErrorRecord` | Enumerates an ErrorRecord object and returns its properties in a readable format. |
+    | `New-ADTErrorRecord` | Creates a new ErrorRecord with a specified exception, category, and optional inner exception. |
+    | `Invoke-ADTFunctionErrorHandler` | Handles errors inside ADT functions by logging the error and respecting the caller's ErrorActionPreference. |
+    | `Get-ADTUniversalDate` | Converts the current or a specified datetime to a universal sortable date-time pattern. |
+    | `Out-ADTPowerShellEncodedCommand` | Base64-encodes a PowerShell command string for use in encoded command invocations. |
+    | `ConvertTo-ADTNTAccountOrSID` | Converts between an NT account name and a Windows SID, including well-known SID types. |
+    | `Convert-ADTValueType` | Casts a value to a specified type using C#, avoiding PowerShell casting errors on out-of-range values. |
+    | `Get-ADTObjectProperty` | Gets a named property from any object, with optional argument passing. |
+    | `Invoke-ADTObjectMethod` | Invokes a method on any object, with or without named parameters. |
+    | `Invoke-ADTCommandWithRetries` | Runs any cmdlet or function and retries on failure up to a configured limit. |
+    | `Remove-ADTHashtableNullOrEmptyValues` | Removes all null or empty key-value pairs from a hashtable. |
+    | `Get-ADTBoundParametersAndDefaultValues` | Combines `$PSBoundParameters` with default-valued parameters from the caller's invocation. |
+    | `Convert-ADTValuesFromRemainingArguments` | Converts a `ValueFromRemainingArguments` collection into a dictionary or command-line argument string. |
+    | `New-ADTTemplate` | Creates a new PSADT project folder structure at a specified destination. |
+    | `Add-ADTEdgeExtension` | Adds a Microsoft Edge extension via the `ExtensionSettings` registry policy. |
+    | `Remove-ADTEdgeExtension` | Removes a Microsoft Edge extension via the `ExtensionSettings` registry policy. |
+    | `New-ADTValidateScriptErrorRecord` | Creates an ErrorRecord for script validation errors, used internally within parameter validation. |
+    | `Get-ADTEnvironment` | **Deprecated** — replaced by `Get-ADTEnvironmentTable`. Will be removed in PSADT 4.2.0. |
+  </Accordion>
+
+</AccordionGroup>

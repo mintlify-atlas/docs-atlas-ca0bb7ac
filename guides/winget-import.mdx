@@ -1,0 +1,60 @@
+---
+title: "WinGet import"
+description: "Import a package directly from the WinGet repository and generate a deployment sequence without downloading an installer file."
+---
+
+WinGet import lets you create a deployment project from a WinGet package ID, without needing to download or manage an installer file locally. Deployment Editor queries the local WinGet repository, retrieves the package metadata, and generates the deployment file automatically.
+
+<Note>
+  WinGet must be installed and available on your system for this feature to work. WinGet is included by default on Windows 11 and is available for Windows 10 via the Microsoft Store (App Installer). Run `winget --version` in a terminal to confirm it is present.
+</Note>
+
+<Steps>
+  <Step title="Open the WinGet import dialog">
+    Go to **File > WinGet Import** in the main menu.
+
+    The `WinGetImportWindow` dialog opens.
+  </Step>
+
+  <Step title="Enter the package ID">
+    Type the WinGet package ID into the search field. Package IDs follow the format `Publisher.AppName`, for example:
+
+    ```text
+    7zip.7zip
+    Microsoft.VisualStudioCode
+    Mozilla.Firefox
+    ```
+
+    <Tip>
+      If you are unsure of the exact package ID, open a terminal and run `winget search <name>` to find the correct identifier before opening the import dialog.
+    </Tip>
+  </Step>
+
+  <Step title="Review the repository information">
+    After entering the package ID, Deployment Editor displays the **local repository file date and time**. This tells you when your local WinGet source cache was last updated, so you can judge whether the metadata is current.
+
+    <Note>
+      WinGet stores a local copy of the package repository. If the date shown is old, run `winget source update` in a terminal to refresh the cache before importing.
+    </Note>
+  </Step>
+
+  <Step title="Confirm the import">
+    Click **Import**. Deployment Editor:
+
+    1. Resolves the package metadata from the local WinGet source.
+    2. Populates `AppVendor`, `AppName`, and `AppVersion` in your project settings.
+    3. Generates the deployment file automatically, including an Install sequence with a `Start-ADTMsiProcess` or `Start-ADTProcess` action configured for WinGet delivery.
+
+    A confirmation popup appears when the import completes successfully, including the repository date and time for reference.
+  </Step>
+
+  <Step title="Review and extend the sequence">
+    Open the sequence editor to review the generated Install, Uninstall, and Repair steps.
+
+    WinGet-sourced packages install silently via `winget install --id <PackageId> --silent --accept-package-agreements --accept-source-agreements`. Verify that the generated action matches your deployment requirements and add any pre- or post-install steps as needed.
+
+    <Warning>
+      WinGet packages install from the internet at deployment time. Ensure your target endpoints have internet access, or use an MSI/EXE import instead if you need air-gapped or fully controlled distribution.
+    </Warning>
+  </Step>
+</Steps>

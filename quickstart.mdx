@@ -1,80 +1,218 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Create your first deployment package in Deployment Editor. This walkthrough uses 7-Zip as a practical example."
 ---
 
-## Get started in three steps
+This guide walks you through creating a complete deployment package from scratch. You will configure project settings, add install and uninstall actions, compile the deployment script, and optionally test the result in Windows Sandbox.
 
-Get your documentation site running locally and make your first customization.
+By the end you will have a fully structured PSADT package for **7-Zip 25.01 x64** — the same example used in the built-in demo project.
 
-### Step 1: Set up your local environment
+<Note>
+  Before you begin, make sure Deployment Editor is installed and PowerShell script execution is enabled on your machine. See [Installation](/installation) if you have not done this yet.
+</Note>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+## Create a new package
 
-### Step 2: Deploy your changes
+<Steps>
+  <Step title="Launch Deployment Editor">
+    Open `DeploymentEditor.exe`. The **New Project** welcome dialog appears automatically on first launch. If it does not, go to **File → New Project**.
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+  <Step title="Fill in project settings">
+    Enter the following details in the New Project window:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    | Field | Example value |
+    |---|---|
+    | **Application name** | `7-Zip` |
+    | **Vendor** | `7-Zip` |
+    | **Version** | `25.01` |
+    | **Architecture** | `x64` |
+    | **Language** | `EN` |
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    Choose a **project folder** on your local machine. Deployment Editor creates a self-contained directory there with the PSADT template, sequence database, and all support files.
 
-### Step 3: Go live
+    Click **Create** to generate the project.
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Add installation files">
+    Copy your installer (for example, `7z2501-x64.msi` or `7z2501-x64.exe`) into the `Files\` subfolder inside the project directory. Deployment Editor does not move or rename source files — they stay exactly where you put them.
+
+    <Tip>
+      You can also drag and drop an MSI or EXE directly onto the sequence view to automatically generate the install action. See [Import MSI & EXE](/guides/import-msi-exe) for details.
+    </Tip>
+  </Step>
+
+  <Step title="Build the Install sequence">
+    In the main window, select the **Install** tab in the sequence editor.
+
+    Click **Add Action** and search for `Start-ADTProcess`. Select it from the list.
+
+    In the action editor on the right, set the parameters:
+
+    | Parameter | Value |
+    |---|---|
+    | **FilePath** | `Installer.exe` |
+    | **ArgumentList** | `/S` |
+
+    Click **Save** to add the action to the sequence.
+
+    The install sequence now contains a single step that runs your installer silently. Deployment Editor numbers the steps automatically and displays them in order in the sequence view.
+  </Step>
+
+  <Step title="Build the Uninstall sequence">
+    Select the **Uninstall** tab and add another `Start-ADTProcess` action:
+
+    | Parameter | Value |
+    |---|---|
+    | **FilePath** | `$envProgramFiles\7-Zip\Uninstall.exe` |
+    | **ArgumentList** | `/S` |
+
+    Click **Save**. You now have both an install and uninstall sequence defined.
+  </Step>
+
+  <Step title="Compile the deployment script">
+    Click **Compile** (or go to **Project → Compile**). Deployment Editor merges your sequences into the project's PSADT template and writes the output to `Invoke-AppDeployToolkit.ps1` in the project folder.
+
+    Open the file to inspect the result. The compiled script for this example looks like this:
+
+    ```powershell
+    $adtSession = @{
+        AppVendor = '7-Zip'
+        AppName = '7-Zip'
+        AppVersion = '25.01'
+        AppArch = 'x64'
+        AppLang = 'EN'
+        AppRevision = '01'
+        AppSuccessExitCodes = @(0)
+        AppRebootExitCodes = @(1641, 3010)
+        AppProcessesToClose = @()
+        AppScriptVersion = '1.0.0'
+        AppScriptDate = '2026-02-17'
+        AppScriptAuthor = 'WinGet Import by Deployment Editor'
+        RequireAdmin = $true
+        InstallName = ''
+        InstallTitle = ''
+        DeployAppScriptFriendlyName = $MyInvocation.MyCommand.Name
+        DeployAppScriptParameters = $PSBoundParameters
+        DeployAppScriptVersion = '4.1.8'
+    }
+
+    function Install-ADTDeployment
+    {
+        ##================================================
+        ## MARK: Pre-Install
+        ##================================================
+        $adtSession.InstallPhase = "Pre-$($adtSession.DeploymentType)"
+
+        $saiwParams = @{
+            AllowDefer     = $true
+            DeferTimes     = 3
+            CheckDiskSpace = $true
+            PersistPrompt  = $true
+        }
+        Show-ADTInstallationWelcome @saiwParams
+        Show-ADTInstallationProgress
+
+        ##================================================
+        ## MARK: Install
+        ##================================================
+        $adtSession.InstallPhase = $adtSession.DeploymentType
+
+        # Running the setup installer
+        Start-ADTProcess -ArgumentList "/S" -FilePath "Installer.exe"
+
+        ##================================================
+        ## MARK: Post-Install
+        ##================================================
+        $adtSession.InstallPhase = "Post-$($adtSession.DeploymentType)"
+
+        Set-ADTRegistryKey -Key 'HKEY_LOCAL_MACHINE\SOFTWARE\Company\Deployments' `
+            -Name "$($adtSession.AppVendor) $($adtSession.AppName) $($adtSession.AppVersion) $($adtSession.AppArch) $($adtSession.AppLang)" `
+            -Type 'DWord' -Value '1'
+    }
+
+    function Uninstall-ADTDeployment
+    {
+        ##================================================
+        ## MARK: Pre-Uninstall
+        ##================================================
+        $adtSession.InstallPhase = "Pre-$($adtSession.DeploymentType)"
+
+        Show-ADTInstallationProgress
+
+        ##================================================
+        ## MARK: Uninstall
+        ##================================================
+        $adtSession.InstallPhase = $adtSession.DeploymentType
+
+        Start-ADTProcess -ArgumentList "/S" -FilePath "$envProgramFiles\7-Zip\Uninstall.exe"
+
+        ##================================================
+        ## MARK: Post-Uninstallation
+        ##################################################
+        $adtSession.InstallPhase = "Post-$($adtSession.DeploymentType)"
+
+        Remove-ADTRegistryKey -Key 'HKEY_LOCAL_MACHINE\SOFTWARE\Company\Deployments' `
+            -Name "$($adtSession.AppVendor) $($adtSession.AppName) $($adtSession.AppVersion) $($adtSession.AppArch) $($adtSession.AppLang)"
+    }
+    ```
+
+    The sequence steps you defined in the editor are inserted at the correct phase in the template. Everything else — the session setup, PSADT module import, error handling, and post-install registry entry — is generated from the project template automatically.
+  </Step>
+
+  <Step title="Run the deployment">
+    You can test the compiled script in several ways:
+
+    **Run interactively** — go to **Run → Install** to launch the deployment directly on your current machine. This requires administrator privileges for system-context operations.
+
+    **Run in Windows Sandbox** — go to **Run → Run in Windows Sandbox** to spin up an isolated environment and test the install without affecting your local system. Windows Sandbox must be enabled on your device.
+
+    **Run from PowerShell** — open a PowerShell window in the project folder and invoke the script directly:
+
+    ```powershell
+    powershell.exe -ExecutionPolicy Bypass -File .\Invoke-AppDeployToolkit.ps1
+    ```
+
+    To run silently with no user prompts:
+
+    ```powershell
+    powershell.exe -ExecutionPolicy Bypass -File .\Invoke-AppDeployToolkit.ps1 -DeployMode Silent
+    ```
+
+    To test the uninstall:
+
+    ```powershell
+    powershell.exe -ExecutionPolicy Bypass -File .\Invoke-AppDeployToolkit.ps1 -DeploymentType Uninstall
+    ```
+
+    Deployment logs are written to `C:\Windows\Logs\Software` by default.
+  </Step>
+</Steps>
+
+## What you built
+
+After completing these steps you have a self-contained PSADT deployment project with:
+
+- A compiled `Invoke-AppDeployToolkit.ps1` ready for distribution
+- A per-project PSADT template (`Invoke-AppDeployToolkit.ps1.template`) for future recompilation
+- A sequence database (`Invoke-AppDeployToolkit.db`) storing your install and uninstall steps
+- The full PSADT module bundled inside the project folder
+
+The project folder is portable — copy it to another machine, a network share, or a version control repository and it works without any additional setup.
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Packaging workflow" icon="box" href="/guides/packaging-workflow">
+    Learn the full workflow including handling complex multi-step packages.
+  </Card>
+  <Card title="Import MSI & EXE" icon="file-import" href="/guides/import-msi-exe">
+    Auto-detect installer metadata to pre-fill project settings.
+  </Card>
+  <Card title="WinGet import" icon="cloud-arrow-down" href="/guides/winget-import">
+    Generate a deployment package directly from a WinGet manifest.
+  </Card>
+  <Card title="Windows Sandbox testing" icon="flask" href="/guides/windows-sandbox">
+    Test installations safely in an isolated environment.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

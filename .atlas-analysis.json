@@ -1,0 +1,85 @@
+{
+  "projectType": "general",
+  "projectName": "Deployment Editor",
+  "projectDescription": "A visual, project-based GUI editor for building professional software deployment packages with PSAppDeployToolkit (PSADT), targeting Windows engineers managing Intune, SCCM, and enterprise software packaging.",
+  "theme": "aspen",
+  "primaryColor": "#040404",
+  "lightColor": null,
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/projects",
+              "concepts/sequence-editor",
+              "concepts/templates",
+              "concepts/script-generation"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/packaging-workflow",
+              "guides/import-msi-exe",
+              "guides/winget-import",
+              "guides/windows-sandbox",
+              "guides/intune-package",
+              "guides/log-reader"
+            ]
+          },
+          {
+            "group": "Plugins",
+            "pages": [
+              "plugins/overview",
+              "plugins/intune-upload",
+              "plugins/company-branding",
+              "plugins/custom-plugins"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/psadt-commands",
+              "reference/project-structure",
+              "reference/compile-from-source",
+              "reference/changelog"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Visual sequence editor for building Install, Uninstall, and Repair deployment logic without writing PowerShell",
+    "Automatic generation of production-ready PSADT v4 deployment scripts",
+    "Project-based architecture with per-project PSADT templates",
+    "WinGet import to generate deployment packages from WinGet manifests",
+    "MSI and EXE import with automatic metadata extraction",
+    "Built-in Monaco (VS Code) editor for inline PowerShell scripts",
+    "Windows Sandbox integration for safe local testing",
+    "Microsoft Intune upload plugin for direct Win32 app publishing",
+    "Plugin system with PowerShell-based extensibility",
+    "Built-in Software Log Reader for .log files"
+  ],
+  "publicApiSurface": [
+    "Invoke-AppDeployToolkit.ps1 -DeploymentType Install|Uninstall|Repair -DeployMode Auto|Interactive|Silent|NonInteractive",
+    "Plugin: Plugin.ini [Details] + [Script] sections",
+    "Plugin parameter: $ProjectPath (passed to every plugin script)",
+    "Plugin parameter: UnloadProject = Yes|No",
+    "Upload-MicrosoftIntune.ps1 -ProjectPath -TenantId -ClientId -ClientSecret",
+    "Read-Msi.ps1 -FilePath <path-to-msi>",
+    "PSADT.sqlite — command/parameter database driving the sequence editor"
+  ]
+}

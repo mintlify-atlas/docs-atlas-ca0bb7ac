@@ -1,0 +1,158 @@
+---
+title: "Intune upload plugin"
+description: "Build a .intunewin package on-the-fly and upload it to Microsoft Intune as a Win32 app using Microsoft Graph."
+---
+
+The **Upload to Microsoft Intune** plugin automates the full packaging and publishing pipeline for PSADT projects. It builds a `.intunewin` package from your project directory, reads application metadata directly from the project's `Invoke-AppDeployToolkit.ps1`, and uploads the result as a Win32 app to Microsoft Intune — all in a single operation.
+
+<Warning>
+This plugin is provided for use at your own risk. Review the script before running it in a production environment.
+</Warning>
+
+## Plugin.ini
+
+```ini
+; Plugin for Deployment Editor
+
+[Details]
+Name        = Upload to Microsoft Intune
+Version     = 1.0
+Date        = 2025/12/31
+Description = This plugin helps you to upload PSADT projects directly to Microsoft Intune. App Registration required.
+Author      = TUGI
+Website     = https://www.tugi.ch
+
+[Script]
+File          = Upload-MicrosoftIntune.ps1
+UnloadProject = Yes
+```
+
+`UnloadProject = Yes` causes Deployment Editor to close the current project once the plugin finishes, releasing file locks before the packaging step modifies the project folder.
+
+## Requirements
+
+- PowerShell 5.1 or PowerShell 7+
+- An Azure AD App Registration with the Microsoft Graph permissions needed to create Win32 apps in Intune
+- `IntuneWinAppUtil.exe` available locally (defaults to `$env:Temp\IntuneWinAppUtil.exe`)
+- The `IntuneWin32App` PowerShell module — the plugin installs it automatically from the PowerShell Gallery if it is missing
+
+## App registration setup
+
+<Steps>
+  <Step title="Create an App Registration in Azure AD">
+    In the [Azure portal](https://portal.azure.com), go to **Azure Active Directory** → **App registrations** → **New registration**.
+
+    Give the registration a name (for example, `DeploymentEditor-IntuneUpload`) and register it.
+  </Step>
+  <Step title="Add Microsoft Graph API permissions">
+    Under **API permissions**, add the following **application permissions** for Microsoft Graph:
+
+    - `DeviceManagementApps.ReadWrite.All` — required to create and update Win32 apps in Intune
+
+    Grant admin consent for the permissions after adding them.
+  </Step>
+  <Step title="Create a client secret">
+    Under **Certificates & secrets**, create a new **client secret**. Copy the value immediately — it is only shown once.
+  </Step>
+  <Step title="Note your Tenant ID and Client ID">
+    From the App Registration's **Overview** page, copy:
+
+    - **Directory (tenant) ID** → use as `$TenantId`
+    - **Application (client) ID** → use as `$ClientId`
+  </Step>
+</Steps>
+
+## Parameters
+
+<ParamField path="ProjectPath" type="string" required>
+  Path to the PSADT project folder. Deployment Editor passes this automatically — you do not set it manually.
+</ParamField>
+
+<ParamField path="TenantId" type="string">
+  Your Azure AD tenant ID. Defaults to a placeholder value — set this to your actual tenant ID before running the plugin.
+</ParamField>
+
+<ParamField path="ClientId" type="string">
+  The Application (client) ID of your App Registration. Defaults to a placeholder value — set this to your actual client ID.
+</ParamField>
+
+<ParamField path="ClientSecret" type="SecureString">
+  The client secret for the App Registration, as a `SecureString`. If not provided at call time, the plugin prompts you to enter it interactively (input is hidden).
+</ParamField>
+
+<ParamField path="SetupFile" type="string">
+  The setup executable inside the project folder that `IntuneWinAppUtil.exe` uses as its entry point. Defaults to `Invoke-AppDeployToolkit.exe`.
+</ParamField>
+
+<ParamField path="IntuneWinAppUtilPath" type="string">
+  Full path to `IntuneWinAppUtil.exe`. Defaults to `$env:Temp\IntuneWinAppUtil.exe`.
+</ParamField>
+
+<ParamField path="RegistryKeyPath" type="string">
+  Registry key path used for the Win32 app detection rule. Defaults to `HKEY_LOCAL_MACHINE\SOFTWARE\Company\Deployments`.
+</ParamField>
+
+<ParamField path="DetectionOperator" type="string">
+  Comparison operator for the registry detection rule. Accepted values: `equal`, `notEqual`, `greaterThanOrEqual`, `greaterThan`, `lessThanOrEqual`, `lessThan`. Defaults to `equal`.
+</ParamField>
+
+<ParamField path="DetectionComparisonValue" type="string">
+  The integer value to compare against in the detection rule. Defaults to `1`.
+</ParamField>
+
+## Upload steps
+
+The plugin runs six sequential steps, each reported in the console with progress feedback:
+
+<Steps>
+  <Step title="Check prerequisites">
+    Verifies that the `IntuneWin32App` module is installed, installing it from the PowerShell Gallery if needed. Checks that `IntuneWinAppUtil.exe` exists at the configured path and that `Invoke-AppDeployToolkit.ps1` is present in the project folder. Also checks that the project path contains no spaces (a limitation of `IntuneWinAppUtil.exe`), and that no files in the project folder are currently open or locked.
+  </Step>
+  <Step title="Build the .intunewin package">
+    Runs `IntuneWinAppUtil.exe` against the project folder, using `SetupFile` as the entry point, and writes the output to a timestamped subfolder under `$env:Temp\IntuneWin\`. If you pass an existing `.intunewin` file via `$IntuneWinPath`, this step is skipped.
+  </Step>
+  <Step title="Read PSADT metadata">
+    Parses the project's `Invoke-AppDeployToolkit.ps1` using the PowerShell AST to extract the `$adtSession` hashtable. The following fields are used to populate the Intune app:
+
+    | PSADT field     | Used for                          |
+    |-----------------|-----------------------------------|
+    | `AppVendor`     | Publisher and display name prefix |
+    | `AppName`       | Display name                      |
+    | `AppVersion`    | App version and display name      |
+    | `AppArch`       | Display name suffix               |
+    | `AppLang`       | Detection rule value name         |
+  </Step>
+  <Step title="Connect to Microsoft Graph">
+    Authenticates to Microsoft Graph using `Connect-MSIntuneGraph` with the provided `TenantId`, `ClientId`, and `ClientSecret`. If `ClientSecret` was not passed as a parameter, you are prompted to enter it interactively. The plaintext secret is zeroed from memory immediately after the connection is established.
+  </Step>
+  <Step title="Build detection and requirement rules">
+    Creates a **registry-based detection rule** using the PSADT metadata as the value name (formatted as `Vendor Name Version Arch Lang`) under the configured `RegistryKeyPath`.
+
+    Creates a **requirement rule** targeting:
+    - Architecture: `x64`
+    - Minimum OS: Windows 11 21H2 (`W11_21H2`)
+
+    Sets the install and uninstall command lines automatically:
+
+    ```powershell
+    # Install
+    Invoke-AppDeployToolkit.exe -DeploymentType Install -DeployMode Silent
+
+    # Uninstall
+    Invoke-AppDeployToolkit.exe -DeploymentType Uninstall -DeployMode Silent
+    ```
+  </Step>
+  <Step title="Upload the Win32 app to Intune">
+    Calls `Add-IntuneWin32App` with the packaged `.intunewin` file, metadata, detection rule, requirement rule, and the following fixed settings:
+
+    - Install experience: `system`
+    - Restart behavior: `suppress`
+    - Allow available uninstall: `true`
+
+    The console prints the created app's display name and Intune object ID on success.
+  </Step>
+</Steps>
+
+<Note>
+The display name in Intune is built from the PSADT metadata as: `AppVendor AppName AppVersion AppArch`. Make sure these fields are filled in correctly in your project before running the plugin.
+</Note>

@@ -1,0 +1,112 @@
+---
+title: "Sequence editor"
+description: "Learn how to build deployment sequences visually — add PSADT commands, set conditions, write inline scripts, and control execution order."
+---
+
+The sequence editor is the main workspace in Deployment Editor. It lets you build the ordered list of actions that run during each deployment phase — without writing PowerShell by hand. Each action corresponds to a PSADT v4 cmdlet, and Deployment Editor generates the correct PowerShell syntax for you when you compile.
+
+## Deployment phases
+
+Every project has three deployment types, each containing multiple phases:
+
+<AccordionGroup>
+  <Accordion title="Installation">
+    The Install deployment type runs three phases in sequence:
+
+    - **Pre-Install** — preparation tasks before the main installer runs (e.g. showing a welcome dialog, checking disk space, closing running apps)
+    - **Install** — the primary installation steps (e.g. running the EXE or MSI)
+    - **Post-Install** — cleanup and registration tasks after installation completes (e.g. writing a registry key to record the deployment)
+  </Accordion>
+  <Accordion title="Uninstallation">
+    The Uninstall deployment type contains:
+
+    - **Pre-Uninstall** — preparation before removal (e.g. showing a progress dialog, closing processes)
+    - **Uninstall** — the primary removal steps
+    - **Post-Uninstall** — cleanup after removal (e.g. removing the deployment registry key)
+  </Accordion>
+  <Accordion title="Repair">
+    The Repair deployment type follows the same three-phase pattern: Pre-Repair, Repair, and Post-Repair.
+  </Accordion>
+</AccordionGroup>
+
+Switch between deployment types using the tabs at the top of the sequence editor.
+
+## How the sequence view works
+
+The sequence view displays your actions as a numbered list. Each row shows:
+
+- The step number
+- The PSADT command name (e.g. `Start-ADTProcess`)
+- A summary of the configured parameters
+- Status indicators for disabled actions, conditions, and continue-on-error
+
+Actions execute top to bottom. The script generator preserves this order exactly.
+
+<Tip>
+Drag and drop files (EXE, MSI, shortcuts) directly onto the sequence list. Deployment Editor automatically detects the file type and generates the appropriate action.
+</Tip>
+
+## Adding a command
+
+<Steps>
+  <Step title="Open the command picker">
+    Click **Add** in the sequence toolbar (or drag a file onto the list). A searchable list of all available PSADT v4 commands appears.
+  </Step>
+  <Step title="Search and select a command">
+    Type to filter the command list. Select the command you want — for example, `Start-ADTProcess` to run an executable.
+  </Step>
+  <Step title="Configure parameters">
+    The action editor panel opens on the right. Fill in the required and optional parameters. Each parameter shows its type (e.g. `String`, `SwitchParameter`, `Array`).
+  </Step>
+  <Step title="Save the action">
+    Click **Save**. The action appears in the sequence list at the current position.
+  </Step>
+</Steps>
+
+## Managing actions
+
+Once an action is in the sequence, you can:
+
+| Action | How |
+|---|---|
+| Move up / move down | Use the arrow buttons in the toolbar, or drag the row |
+| Delete | Select the action and click **Delete** |
+| Disable / enable | Toggle the **Disable** checkbox — disabled actions are skipped during script generation but remain in the database |
+| Set continue-on-error | Toggle **Continue on Error** — the generated step uses `-ErrorAction SilentlyContinue` instead of stopping on failure |
+| Set a condition | Click **Condition** to add a PowerShell expression that guards the action |
+
+## Conditions
+
+Added in v1.0.7, conditions let you control whether an action runs at all. You write a PowerShell expression in the condition field; if it evaluates to `$true` at runtime, the action executes.
+
+```powershell
+# Example: only run on 64-bit systems
+$envOSArchitecture -eq 'x64'
+
+# Example: only run if an application is not already installed
+!(Get-ADTApplication -Name '7-Zip')
+```
+
+<Note>
+Conditions are evaluated inside an `if` block in the generated script. Any valid PowerShell boolean expression works.
+</Note>
+
+## Variable assignment
+
+Added in v1.0.3, you can assign the output of a command to a variable for use in later steps. In the action editor, enter a variable name in the **Assign to variable** field.
+
+For example, assigning `Get-ADTApplication -Name '7-Zip'` to `$app` lets you reference `$app.UninstallString` in a subsequent inline script.
+
+## Inline PowerShell scripts
+
+For logic that doesn't map to a single PSADT command, add a **Custom Script** action. This opens the Monaco editor (the same editor used in VS Code), giving you full PowerShell syntax highlighting, IntelliSense-style colouring, and multi-line editing.
+
+Inline scripts compile directly into the output file as-is, surrounded by the same error-handling context as any other action.
+
+<Tip>
+Use inline scripts sparingly. Prefer PSADT commands where they exist — they handle logging, error codes, and cross-platform compatibility automatically.
+</Tip>
+
+## Searching commands
+
+Use the filter/search box above the command picker (added in v2.0.0) to find commands quickly. You can search by command name or by keyword from the command description.

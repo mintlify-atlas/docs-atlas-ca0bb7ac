@@ -1,0 +1,148 @@
+---
+title: "Changelog"
+description: "Full version history for Deployment Editor, from the initial preview release through the current stable version."
+---
+
+## Upcoming
+
+The following items are planned for future releases:
+
+- Ignore IntuneWinAppUtil download if a proxy is configured
+- Drag and drop on the sequence view for additional file types (EXE, MSI, desktop shortcuts, and more)
+- More validations and checks in the UI
+
+---
+
+## v2.x releases
+
+<AccordionGroup>
+
+  <Accordion title="2.2.1 — Major UI bugfix">
+    **Released:** current stable
+
+    - Fixed file menu handling in the Main Window (issues [#18](https://github.com/tugich/DeploymentEditor/issues/18) and [#14](https://github.com/tugich/DeploymentEditor/issues/14))
+  </Accordion>
+
+  <Accordion title="2.2.0 — UI bugfixes and PSADT update">
+    **[Important]** PSADT and templates updated to version 4.1.8
+
+    - Added built-in software log reader for `.log` files
+    - Fixed an issue with saving project settings names and values (issue [#13](https://github.com/tugich/DeploymentEditor/issues/13))
+    - Fixed the save-close procedure when plugins were run with a closed database request
+  </Accordion>
+
+  <Accordion title="2.1.0">
+    **[Important]** PSADT and templates updated to version 4.1.7
+
+    - Added plugin: Microsoft Intune Upload
+    - Updated backend — `Plugin.ini`: added the `UnloadProject` parameter to the `[Script]` section
+    - Updated backend — WinGet Import: added local repository file date and time to the message popup
+    - Fixed backend — WinGet Import: deployment file is now generated automatically after a successful import
+    - Fixed GUI: fixed button event handling — windows are now hidden instead of being fully closed and destroyed
+  </Accordion>
+
+  <Accordion title="2.0.0">
+    **[Important]** PSADT and templates updated to version 4.1.5
+
+    - Added deployment file preview mode
+    - Added VS Code editor (Monaco Editor) for PowerShell inline scripts
+    - Added Import Windows Installer
+    - Added Import Windows executable
+    - Added GUI filter/search for PSADT commands
+    - Added drag-and-drop handler for the Sequence View — drag any file onto the sequence list to automatically generate an action
+    - Added PowerShell script for reading MSI files (`Read-Msi.ps1` in the `Scripts` folder)
+    - Fixed backend: step counter for actions in the database
+    - Fixed WinAPI: windows are now closed rather than hidden when closed
+    - Fixed generator: GUID parameter type
+  </Accordion>
+
+</AccordionGroup>
+
+---
+
+## v1.x releases
+
+<AccordionGroup>
+
+  <Accordion title="1.0.9 — Preview 9">
+    - Updated PSADT and templates to v4.1.0
+    - Added **Open with VS Code** to the project menu bar (issue [#9](https://github.com/tugich/DeploymentEditor/issues/9))
+    - Fixed the demo project with 7-Zip
+  </Accordion>
+
+  <Accordion title="1.0.8 — Preview 8">
+    - Added WinGet Import feature
+  </Accordion>
+
+  <Accordion title="1.0.7 — Preview 7">
+    - Updated PSADT and templates to v4.0.6 (issue [#4](https://github.com/tugich/DeploymentEditor/issues/4))
+    - Added condition support for each action and command (issue [#6](https://github.com/tugich/DeploymentEditor/issues/6))
+    - Added project-based template file per project (issue [#5](https://github.com/tugich/DeploymentEditor/issues/5))
+    - Added `action` parameter to command: `Start-ADTMsiProcess` (issue [#2](https://github.com/tugich/DeploymentEditor/issues/2))
+    - Added test project with MSI example (issue [#2](https://github.com/tugich/DeploymentEditor/issues/2))
+    - Added word wrap in the description editor
+  </Accordion>
+
+  <Accordion title="1.0.6 — Preview 6">
+    - Added new feature: Run Installation in Windows Sandbox
+    - Added PowerShell and PureBasic scripts to build `PSADT.sqlite`
+    - Added basic plugin support (PowerShell only)
+    - Added scrollbar area for the action editor and command values (support for lower screen resolutions)
+    - Updated script builder: `-ContinueOnError 1` replaced with `-ErrorAction SilentlyContinue`
+    - Updated links to new PSADT v4 documentation
+    - Updated PSADT templates for PSADT v4
+    - Updated PSADT template: added install/uninstall/repair registry entry to `HKEY_LOCAL_MACHINE\SOFTWARE\Company\Deployments`
+    - Updated `PSADT.sqlite` to PSADT v4
+    - Fixed PowerShell Start button — added `Set-Location` to project path
+  </Accordion>
+
+  <Accordion title="1.0.5 — Preview 5">
+    - Project released as open source on GitHub: [https://github.com/tugich/DeploymentEditor](https://github.com/tugich/DeploymentEditor)
+    - Updated demo project
+  </Accordion>
+
+  <Accordion title="1.0.4 — Preview 4">
+    - Added action editor: prompts to save steps and actions when unsaved changes are detected in the action tab
+    - Added **Project → Open Files** and **SupportFiles** folder shortcuts
+    - Added **Tools → Generate Executables List** by folder path
+    - Added **Export → Create Intune Package** for creating `.intunewin` files
+    - Added automatic IntuneWinAppUtil download to the user temp folder at startup
+    - Added new project support
+    - Added new template: `Deploy-Application.db` (empty database for new projects)
+    - Added Project Settings window
+    - Added New Project window (Welcome dialog)
+  </Accordion>
+
+  <Accordion title="1.0.3 — Preview 3">
+    - Added variable assignment for command results in the action editor
+    - Updated the database: added over 80 new PowerShell commands
+    - Fixed script builder for parameters of type `SwitchParameter`
+    - Fixed logic handling for command parameters of type `SwitchParameter`
+  </Accordion>
+
+  <Accordion title="1.0.2 — Preview 2">
+    - Added support for all deployment types: Installation, Uninstall, and Repair
+    - Added support for inline custom commands (custom PowerShell scripts)
+    - Added script builder for Uninstall and Repair deployment types
+    - Added save dialog before closing the app
+    - Added confirmation dialog for action and step removal
+    - Added disable button above the sequence view for easier access during testing
+    - Added command help button for PSADT online documentation
+    - Added **Project** menu with options to open the deployment file in PS ISE or Notepad++
+    - Added quick access: **Project → Open Project Folder**
+    - Added **Tools** menu for special tools
+    - Added quick access: **Tools → Windows Software Logs** (`C:\Windows\Logs\Software`)
+    - Added **Run** menu with all deployment types
+    - Added **Help** menu for quick help access
+    - Added parameter type as an affix to the parameter title in the action editor
+    - Improved: toggling "Continue on Error" or "Disable this Action" now triggers an automatic save
+    - Fixed wrong parameter types in PSADT command examples
+    - Fixed save operation before refreshing the sequence view
+    - Fixed duplicate `ContinueOnError` entries in the PowerShell script builder
+  </Accordion>
+
+  <Accordion title="1.0.0 / 1.0.1 — Preview 1">
+    First public release.
+  </Accordion>
+
+</AccordionGroup>

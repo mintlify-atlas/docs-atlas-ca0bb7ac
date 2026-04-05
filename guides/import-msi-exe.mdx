@@ -1,0 +1,128 @@
+---
+title: "Import MSI and EXE files"
+description: "Automatically extract installer metadata from MSI and EXE files and generate a deployment sequence in one step."
+---
+
+Deployment Editor can read metadata directly from Windows installer files and use it to populate your project settings and generate an initial deployment sequence automatically.
+
+<Tabs>
+  <Tab title="MSI import">
+    ## How MSI import works
+
+    When you import a `.msi` file, Deployment Editor runs `Scripts/Read-Msi.ps1` in the background. This script uses the **WindowsInstaller COM object** to open the MSI database and query the `Property` table.
+
+    The following values are extracted and written directly into your project settings:
+
+    | MSI property | Project field |
+    |--------------|---------------|
+    | `Manufacturer` | `AppVendor` |
+    | `ProductName` | `AppName` |
+    | `ProductVersion` | `AppVersion` |
+    | `ProductCode` | Used in `Start-ADTMsiProcess` actions |
+
+    ### Import steps
+
+    <Steps>
+      <Step title="Open the import dialog">
+        Go to **File > Import Windows Installer** (handled by `ImportMsiWindow`).
+
+        Select your `.msi` file in the file picker.
+      </Step>
+
+      <Step title="Metadata extraction">
+        Deployment Editor calls `Read-Msi.ps1` with the path to your file:
+
+        ```powershell
+        pwsh -File "Scripts\Read-Msi.ps1" -FilePath "C:\Packages\example.msi"
+        ```
+
+        The script outputs the extracted properties in this format:
+
+        ```text
+        Productmanufacturer: Acme Corporation
+        Productname: Example App
+        Productcode: {A1B2C3D4-E5F6-7890-ABCD-EF1234567890}
+        Productversion: 3.2.1
+        ```
+
+        <Warning>
+          MSI import requires PowerShell script execution to be enabled. If your execution policy blocks scripts, the extraction will fail. Run `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser` to allow user-scoped scripts.
+        </Warning>
+      </Step>
+
+      <Step title="Project settings populated">
+        After a successful extraction, Deployment Editor fills in `AppVendor`, `AppName`, and `AppVersion` in your project settings automatically.
+
+        The `ProductCode` is stored and used when generating `Start-ADTMsiProcess` actions in the sequence.
+      </Step>
+
+      <Step title="Deployment sequence generated">
+        Deployment Editor creates an initial Install sequence with a `Start-ADTMsiProcess` action pre-configured with the extracted `ProductCode`.
+
+        Review the sequence in the editor and add any additional pre- or post-install steps as needed.
+      </Step>
+    </Steps>
+
+    ### Read-Msi.ps1 reference
+
+    The script is located at `Scripts/Read-Msi.ps1`. It accepts a single parameter:
+
+    ```powershell
+    Param($FilePath)
+    ```
+
+    It opens the MSI using the `WindowsInstaller.Installer` COM object, executes a `SELECT * FROM Property` query, and writes the four relevant properties to standard output.
+
+    <Note>
+      The script sets `Set-ExecutionPolicy ByPass -Scope CurrentUser` for its own session so it can run regardless of the system's default execution policy.
+    </Note>
+  </Tab>
+
+  <Tab title="EXE import">
+    ## How EXE import works
+
+    When you import an `.exe` file, Deployment Editor reads the file's **version resource properties** — the same metadata shown in the file's **Properties > Details** tab in Windows Explorer.
+
+    The following values are extracted:
+
+    | File property | Project field |
+    |---------------|---------------|
+    | `CompanyName` | `AppVendor` |
+    | `FileDescription` | `AppName` |
+    | `FileVersion` | `AppVersion` |
+
+    ### Import steps
+
+    <Steps>
+      <Step title="Open the import dialog">
+        Go to **File > Import Windows Executable** (handled by `ImportExeWindow`).
+
+        Select your `.exe` file in the file picker.
+      </Step>
+
+      <Step title="Metadata extraction">
+        Deployment Editor reads the version resource block embedded in the PE file header. No external scripts are required for EXE import.
+
+        <Warning>
+          Not all EXE files embed complete version information. If `CompanyName`, `FileDescription`, or `FileVersion` are missing from the file, those project fields will be left blank and you will need to fill them in manually.
+        </Warning>
+      </Step>
+
+      <Step title="Project settings populated">
+        Extracted values are written to `AppVendor`, `AppName`, and `AppVersion` in your project settings.
+
+        Review and correct the values if the embedded metadata is incomplete or inconsistent.
+      </Step>
+
+      <Step title="Deployment sequence generated">
+        Deployment Editor creates an initial Install sequence with a `Start-ADTProcess` action referencing the imported EXE.
+
+        Add the appropriate silent install switches for your installer in the action editor (e.g., `/S`, `/quiet`, `/silent`).
+
+        <Tip>
+          Check the software vendor's documentation or run `installer.exe /?` in a terminal to find the supported silent install parameters.
+        </Tip>
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>

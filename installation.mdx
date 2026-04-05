@@ -1,0 +1,96 @@
+---
+title: "Installation"
+description: "Download and set up Deployment Editor on Windows 10 or Windows 11. No external prerequisites required."
+---
+
+## System requirements
+
+- **Windows 10 or Windows 11 (64-bit)**
+- ARM-based Windows devices are fully supported via the Microsoft x64 translation layer
+- No external prerequisites — all required components, templates, and databases are included in the release package
+
+<Warning>
+  Deployment Editor generates and executes PowerShell scripts based on PSAppDeployToolkit. **PowerShell script execution must be enabled** on any machine where you build or test packages. If your organisation enforces a restricted execution policy, you need to adjust it before you can compile or run deployments.
+
+  To check your current policy, run the following in PowerShell:
+
+  ```powershell
+  Get-ExecutionPolicy -List
+  ```
+
+  To allow locally written scripts, set the policy to `RemoteSigned` for the current user:
+
+  ```powershell
+  Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+  ```
+
+  Consult your organisation's security policies before changing execution policy settings on managed devices.
+</Warning>
+
+## Execution context
+
+The Deployment Editor application itself runs entirely in **user context** and does not require administrator privileges to launch or use.
+
+Administrator rights are only needed when you **execute a deployment** that runs in system context — for example, when testing an installation that writes to `HKEY_LOCAL_MACHINE` or installs to `Program Files`. The editor will prompt for elevation at that point; you do not need to launch the editor as an administrator.
+
+## Installation options
+
+<Tabs>
+  <Tab title="Portable ZIP">
+    The portable version requires no installation. Download the archive, extract it, and run the executable directly. This is the recommended option for most users.
+
+    <Steps>
+      <Step title="Download the latest release">
+        Go to the [Deployment Editor releases page](https://github.com/tugich/DeploymentEditor/releases) on GitHub and download the latest `.zip` archive.
+      </Step>
+      <Step title="Extract the archive">
+        Right-click the downloaded ZIP file and select **Extract All**, or use your preferred archive tool. Extract to a permanent location — for example, `C:\Tools\DeploymentEditor`.
+
+        <Note>
+          Do not run the executable directly from inside the ZIP file. Extract first, then run.
+        </Note>
+      </Step>
+      <Step title="Launch Deployment Editor">
+        Open the extracted folder and double-click `DeploymentEditor.exe` to start the application.
+
+        Because the portable version writes project data relative to its own folder, keep the extracted directory in a stable location. Moving the folder later does not affect existing projects as long as you update any saved project paths.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="MSI installer">
+    The MSI installer registers Deployment Editor with Windows and is suitable for managed environments where you need standard Add/Remove Programs entries or software inventory tracking.
+
+    <Steps>
+      <Step title="Download the MSI">
+        Go to the [Deployment Editor releases page](https://github.com/tugich/DeploymentEditor/releases) on GitHub and download the latest `.msi` package.
+      </Step>
+      <Step title="Run the installer">
+        Double-click the `.msi` file and follow the installation wizard. Accept the default install path or choose a custom directory.
+
+        The installer does not require administrator rights for a per-user installation. A system-wide installation for all users will prompt for elevation.
+      </Step>
+      <Step title="Launch Deployment Editor">
+        After installation completes, open Deployment Editor from the Start menu or the desktop shortcut.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Verify the installation
+
+After launching Deployment Editor, you should see the **New Project** welcome dialog. If the window appears, the installation is working correctly.
+
+<Tip>
+  If the application does not start, check that your machine meets the 64-bit Windows requirement and that the executable is not being blocked by Windows SmartScreen or your antivirus software. Right-click `DeploymentEditor.exe`, select **Properties**, and click **Unblock** if the option is present.
+</Tip>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Create your first deployment package with a step-by-step walkthrough.
+  </Card>
+  <Card title="Packaging workflow" icon="box" href="/guides/packaging-workflow">
+    Learn the full end-to-end workflow for building PSADT packages.
+  </Card>
+</CardGroup>

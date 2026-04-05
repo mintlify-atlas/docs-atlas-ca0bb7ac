@@ -1,0 +1,90 @@
+---
+title: "Create an Intune package"
+description: "Generate a .intunewin file from your Deployment Editor project and configure it for deployment through Microsoft Intune."
+---
+
+Deployment Editor can wrap your PSADT project into a `.intunewin` file ready for upload to Microsoft Intune. You can create the package manually using the built-in export action, or upload it automatically using the Microsoft Intune Upload plugin.
+
+## Prerequisites
+
+- A compiled Deployment Editor project with `Invoke-AppDeployToolkit.exe` present in the project folder
+- **IntuneWinAppUtil.exe** — downloaded automatically to your user temp folder when Deployment Editor starts
+- Target device requirements: **x64 architecture**, **Windows 11 21H2 or later**
+
+<Note>
+  Deployment Editor downloads `IntuneWinAppUtil.exe` from Microsoft to your temp directory at startup. If your network uses a proxy that blocks the download, retrieve the tool manually from the [Microsoft Win32 Content Prep Tool repository](https://github.com/microsoft/Microsoft-Win32-Content-Prep-Tool) and place it in `%TEMP%`.
+</Note>
+
+## Create the package manually
+
+<Steps>
+  <Step title="Compile your project">
+    Make sure your project is fully compiled before packaging. Use **File > Compile** to generate an up-to-date `Invoke-AppDeployToolkit.ps1` from the current sequence.
+  </Step>
+
+  <Step title="Open the Intune package dialog">
+    Select **Export > Create Intune Package** from the main menu.
+
+    Deployment Editor uses `IntuneWinAppUtil.exe` to wrap the project folder into a `.intunewin` file, using `Invoke-AppDeployToolkit.exe` as the setup file.
+  </Step>
+
+  <Step title="Locate the output file">
+    After the process completes, the `.intunewin` file is saved in the project folder (or the output path shown in the dialog).
+
+    The file name follows the pattern `Invoke-AppDeployToolkit.intunewin`.
+  </Step>
+
+  <Step title="Upload to Intune">
+    In the [Microsoft Intune admin center](https://intune.microsoft.com):
+
+    1. Go to **Apps > Windows > Add**.
+    2. Select **Windows app (Win32)** as the app type.
+    3. Upload the `.intunewin` file.
+    4. Configure the app information (`Name`, `Publisher`, `Version`).
+    5. Set the program commands (see below).
+    6. Configure requirements and detection rules (see below).
+    7. Assign the app to a group and publish.
+  </Step>
+</Steps>
+
+## Program commands
+
+Use these command lines when configuring the Win32 app in Intune:
+
+```powershell
+# Install command
+Invoke-AppDeployToolkit.exe -DeploymentType Install -DeployMode Silent
+
+# Uninstall command
+Invoke-AppDeployToolkit.exe -DeploymentType Uninstall -DeployMode Silent
+```
+
+## Detection rule
+
+Use a registry-based detection rule to verify successful installation. The PSADT template writes a registry entry at the end of a successful install:
+
+| Field | Value |
+|-------|-------|
+| Rule type | Registry |
+| Key path | `HKEY_LOCAL_MACHINE\SOFTWARE\Company\Deployments` |
+| Value name | The application name (e.g., `7-Zip`) |
+| Detection method | Key exists |
+
+<Tip>
+  Check the `Post-Install` section of your compiled `Invoke-AppDeployToolkit.ps1` to confirm the exact registry path and value name written by your deployment.
+</Tip>
+
+## Requirements
+
+Configure the following requirement rules in Intune to ensure the package only installs on supported devices:
+
+| Setting | Value |
+|---------|-------|
+| Operating system architecture | 64-bit |
+| Minimum operating system | Windows 11 21H2 |
+
+## Automated upload with the plugin
+
+Instead of manually uploading through the Intune admin center, you can use the **Microsoft Intune Upload** plugin to publish directly from Deployment Editor.
+
+See [Microsoft Intune Upload plugin](/plugins/intune-upload) for setup and usage instructions.

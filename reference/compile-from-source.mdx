@@ -1,0 +1,146 @@
+---
+title: "Compile from source"
+description: "How to build Deployment Editor from the PureBasic source code, including how to regenerate the PSADT SQLite database."
+---
+
+## Overview
+
+Deployment Editor is written in [PureBasic](https://www.purebasic.com). The build process is fully self-contained — no external compilers, package managers, or third-party SDKs are required beyond the PureBasic IDE itself.
+
+Precompiled binaries are available in the [GitHub Releases](https://github.com/tugich/DeploymentEditor/releases) section if you do not want to build from source.
+
+---
+
+## Requirements
+
+- **PureBasic IDE** (latest version) — download from [purebasic.com](https://www.purebasic.com)
+- **Windows 10 or Windows 11 (64-bit)** — the project targets Windows x64
+
+No other dependencies are needed. All GUI forms, resources, and scripts are included in the repository.
+
+<Note>
+  PureBasic is a commercial language with a free trial version. The trial is sufficient to compile and run the project. Purchase a licence if you plan to distribute compiled binaries.
+</Note>
+
+---
+
+## Build steps
+
+<Steps>
+
+  <Step title="Install PureBasic">
+    Download and install the latest PureBasic IDE from [purebasic.com](https://www.purebasic.com).
+
+    The installer sets up the PureBasic compiler and IDE. No additional configuration is required.
+  </Step>
+
+  <Step title="Clone or download the repository">
+    Clone the repository or download the source archive from GitHub:
+
+    ```plaintext
+    https://github.com/tugich/DeploymentEditor
+    ```
+
+    All source files, forms, resources, and scripts are included in the repository root.
+  </Step>
+
+  <Step title="Open the project file">
+    In the PureBasic IDE, open `DeploymentEditor.pbp`:
+
+    - **File → Open Project** → select `DeploymentEditor.pbp`
+
+    The project file loads all source and form files listed in the project panel on the left side of the IDE.
+  </Step>
+
+  <Step title="Compile and run">
+    Press **F5** to compile and run the project.
+
+    The compiler builds a single executable (`DeploymentEditor.exe`) in the project directory and launches it immediately. No additional post-build steps are required.
+  </Step>
+
+</Steps>
+
+---
+
+## Source file structure
+
+```plaintext
+DeploymentEditor/
+├── DeploymentEditor.pb          # Main PureBasic source file
+├── DeploymentEditor.pbp         # PureBasic project file (open this in the IDE)
+│
+├── Forms/                       # GUI form files (PureBasic Visual Designer)
+│   ├── MainWindow.pbf
+│   ├── NewProjectWindow.pbf
+│   ├── ProjectSettingsWindow.pbf
+│   ├── ImportMsiWindow.pbf
+│   ├── ImportExeWindow.pbf
+│   ├── WinGetImportWindow.pbf
+│   ├── LogReaderWindow.pbf
+│   ├── PluginWindow.pbf
+│   ├── ScriptEditorWindow.pbf
+│   ├── RunRemoteWindow.pbf
+│   ├── ProgressWindow.pbf
+│   └── AboutWindow.pbf
+│
+├── Ressources/                  # Images and icons used in the UI
+│   ├── Icon_Package_512px.png
+│   ├── Icon_PowerShell.png
+│   └── (other icon and image files)
+│
+└── Scripts/                     # Helper scripts used during development
+    ├── PSADT4-GenerateDatabase.pb        # PureBasic script to build PSADT.sqlite
+    ├── PSADT4-ExportCommandsAndParameters.ps1  # PowerShell export helper
+    ├── PSADT4-HelpConsole.ps1            # Help console script
+    ├── PSADT4_Commands.csv               # Exported PSADT command list
+    ├── PSADT4_Parameters.csv             # Exported PSADT parameter list
+    ├── PSADT.sqlite                      # Pre-built command database
+    └── Read-Msi.ps1                      # MSI file reader script
+```
+
+### `DeploymentEditor.pb`
+
+The main source file. All application logic — project management, sequence editing, script generation, plugin system, WinGet import, Windows Sandbox integration, and the Monaco Editor bridge — is implemented here.
+
+### `DeploymentEditor.pbp`
+
+The PureBasic project file. Open this in the IDE to load the full project with all associated source and form files.
+
+### `Forms/*.pbf`
+
+GUI form files created with the PureBasic Visual Designer. Each `.pbf` file defines the layout and controls of one application window. Open a `.pbf` file in the IDE's form editor to modify the UI.
+
+### `Ressources/`
+
+Images and icon files embedded into the compiled binary. The PureBasic compiler can include these directly in the executable so no external assets are needed at runtime.
+
+---
+
+## Building the PSADT database
+
+The `PSADT.sqlite` file that ships with Deployment Editor is pre-built and ready to use. If you need to regenerate it — for example, after updating to a new PSADT version — use the `PSADT4-GenerateDatabase.pb` script.
+
+<Steps>
+
+  <Step title="Export commands and parameters from PSADT">
+    Run `PSADT4-ExportCommandsAndParameters.ps1` in a PowerShell session that has the target version of PSAppDeployToolkit imported. This script exports the full command and parameter list to `PSADT4_Commands.csv` and `PSADT4_Parameters.csv`.
+
+    ```powershell
+    Import-Module PSAppDeployToolkit
+    .\Scripts\PSADT4-ExportCommandsAndParameters.ps1
+    ```
+  </Step>
+
+  <Step title="Run the database generator">
+    Open `Scripts/PSADT4-GenerateDatabase.pb` in the PureBasic IDE and run it with **F5**. The script reads the two CSV files and writes a new `PSADT.sqlite` into the `Scripts/` folder.
+  </Step>
+
+  <Step title="Copy the database to your build">
+    Copy the updated `PSADT.sqlite` into the location expected by your Deployment Editor build or release package.
+  </Step>
+
+</Steps>
+
+<Tip>
+  The pre-built `PSADT.sqlite` is always kept up to date in the repository alongside each PSADT version bump. You only need to regenerate it if you are working with a PSADT release that is newer than the one in the repository.
+</Tip>
